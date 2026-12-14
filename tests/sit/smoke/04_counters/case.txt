@@ -4,6 +4,10 @@
 # delta is read, computed, written and awaited one at a time (MIG-031, MIG-032, divergence 36),
 # and a missing counter row is only recreated when `autocorrect.missing.counter` says so
 # (VAL-004) — which is what separates the `fix` run from the `fixForce` run.
+#
+# ScyllaDB makes a counter delete permanent: increments to a deleted row are dropped, so record3
+# never comes back however `fixForce` writes it, and the target ends with six rows, not seven.
+# `expected.scylla.out` records that; `expected.out` is Java's Cassandra result, unchanged.
 cql   setup.cql
 job   migrate  migrate.properties  migrate.assert
 job   validate migrate.properties  validate.assert

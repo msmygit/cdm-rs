@@ -165,6 +165,8 @@ impl Flavour {
 
     /// A log line that appears only once the node is starting to accept CQL.
     ///
+    /// Look for it on both output streams: Cassandra writes it to stdout, ScyllaDB to stderr.
+    ///
     /// Used as a cheap first gate, never as proof: see the module docs on why the readiness probe
     /// exists.
     pub const fn ready_message(self) -> &'static str {
@@ -510,7 +512,11 @@ impl ClusterFixture {
     pub async fn start_with(engine: &Engine, options: &FixtureOptions) -> Result<Self, CdmError> {
         let port = options.native_port;
         let image = GenericImage::new(engine.flavour.image_name(), engine.tag())
-            .with_wait_for(WaitFor::message_on_stdout(engine.flavour.ready_message()))
+            // Either stream: Cassandra logs its line to stdout, ScyllaDB to stderr. Waiting on
+            // stdout alone made every ScyllaDB start run out the full startup timeout.
+            .with_wait_for(WaitFor::message_on_either_std(
+                engine.flavour.ready_message(),
+            ))
             .with_startup_timeout(options.startup_timeout)
             .with_mapped_port(port, port.tcp());
 
@@ -546,6 +552,12 @@ impl ClusterFixture {
                     "0".to_owned(),
                     "--broadcast-rpc-address".to_owned(),
                     "127.0.0.1".to_owned(),
+                    // The image binds CQL to the container's own IP, not to loopback, so
+                    // `exec_cql`'s in-container `cqlsh 127.0.0.1` was refused. Cassandra's image
+                    // listens on every interface; this makes ScyllaDB do the same. What drivers
+                    // are told is unchanged: that is `--broadcast-rpc-address`, above.
+                    "--rpc-address".to_owned(),
+                    "0.0.0.0".to_owned(),
                     "--native-transport-port".to_owned(),
                     port.to_string(),
                 ];

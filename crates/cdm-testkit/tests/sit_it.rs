@@ -73,7 +73,7 @@ use std::sync::OnceLock;
 use cdm_testkit::sit::{SitCase, SitStep};
 use cdm_testkit::{
     compare_counter_block, compare_cqlsh, render_properties, skip_without_container_runtime,
-    ClusterFixture, Engine,
+    ClusterFixture, Engine, Flavour,
 };
 
 /// The engine the suite runs against.
@@ -266,13 +266,34 @@ fn run(case: &SitCase) {
                     .runtime
                     .block_on(shared.fixture.exec_cql(&script))
                     .unwrap_or_else(|e| panic!("{where_}: {query}: {e}"));
-                let want = case.read(expected).expect("the expectation is readable");
+                let (expected, want) = expectation_for(case, expected, shared.fixture.engine());
                 if let Err(problem) = compare_cqlsh(&want, &actual) {
                     panic!("{where_} ({expected}): {problem}");
                 }
             }
         }
     }
+}
+
+/// The final-state expectation to compare against on `engine`: `expected`, or its ScyllaDB
+/// variant (`expected.out` becomes `expected.scylla.out`) when the node is ScyllaDB and the case
+/// ships one. Returns the file name used, for the failure message, and its contents.
+///
+/// Java's `expected.out` files were recorded against Cassandra. Where ScyllaDB's semantics differ
+/// — it makes a counter delete permanent, so `smoke/04_counters`' deleted row never comes back —
+/// the case carries the ScyllaDB result beside the Cassandra one rather than skipping the engine:
+/// every other step still runs, and the difference is written down where the case lives.
+fn expectation_for(case: &SitCase, expected: &str, engine: &Engine) -> (String, String) {
+    if matches!(engine.flavour(), Flavour::Scylla) {
+        if let Some(stem) = expected.strip_suffix(".out") {
+            let variant = format!("{stem}.scylla.out");
+            if let Ok(text) = case.read(&variant) {
+                return (variant, text);
+            }
+        }
+    }
+    let text = case.read(expected).expect("the expectation is readable");
+    (expected.to_owned(), text)
 }
 
 /// Loads and runs one case by phase and name.
