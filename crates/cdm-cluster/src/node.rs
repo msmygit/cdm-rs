@@ -120,6 +120,6 @@ mod tests {
         let config = EffectiveConfig::resolve(CdmConfig::default());
         let node = NodeId::from_config(&config).unwrap();
         assert_eq!(node.as_str(), config.node_id());
-        assert!(!node.as_str().is_empty());
+        assert_ne!(node.as_str().len(), 0);
     }
 }

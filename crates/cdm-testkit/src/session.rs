@@ -337,17 +337,16 @@ mod tests {
             vec![TestRow::of_text([("key", "a"), ("value", "b")])],
         );
 
-        assert!(session
-            .execute("SELECT other FROM t")
-            .await
-            .unwrap()
-            .is_empty());
+        assert_eq!(
+            session.execute("SELECT other FROM t").await.unwrap().len(),
+            0
+        );
 
         let rows = session.execute("SELECT key FROM t").await.unwrap();
         assert_eq!(rows.len(), 1);
         assert_eq!(rows[0].text("key").unwrap(), "a");
         assert_eq!(rows[0].len(), 2);
-        assert!(!rows[0].is_empty());
+        assert_ne!(rows[0].len(), 0);
         assert!(rows[0].has_column("value"));
         assert!(!rows[0].has_column("absent"));
     }
@@ -448,7 +447,7 @@ mod tests {
         assert!(row.text("null_column").is_err());
         assert_eq!(row.text("empty_column").unwrap(), "");
         assert_eq!(TestRow::default().len(), 0);
-        assert!(TestRow::default().is_empty());
+        assert_eq!(TestRow::default().len(), 0);
     }
 
     #[test]

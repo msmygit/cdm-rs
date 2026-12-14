@@ -965,7 +965,7 @@ mod tests {
         // Reconstructed through `detect` so the message is the real one: on a machine with a
         // runtime this asserts nothing about the skip, which is why the branch is explicit.
         match ContainerRuntime::detect() {
-            Ok(runtime) => assert!(!runtime.endpoint().is_empty()),
+            Ok(runtime) => assert_ne!(runtime.endpoint().len(), 0),
             Err(reason) => {
                 let message = skip_message(&reason);
                 assert!(message.contains(BENCHER_NAME), "{message}");

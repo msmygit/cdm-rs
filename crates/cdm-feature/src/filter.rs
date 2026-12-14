@@ -454,7 +454,7 @@ mod tests {
             filter.append_to("TOKEN(id) >= ? AND TOKEN(id) <= ?"),
             "TOKEN(id) >= ? AND TOKEN(id) <= ? AND status = 'a'"
         );
-        assert!(filter.validate().is_empty());
+        assert_eq!(filter.validate().len(), 0);
 
         let explicit = CqlWhereFilter::load(&config(&[(
             "spark.cdm.filter.cassandra.whereCondition",
@@ -497,7 +497,7 @@ mod tests {
         ]);
         assert!(filter.is_enabled());
         assert_eq!(filter.window(), (100, 200));
-        assert!(filter.validate().is_empty());
+        assert_eq!(filter.validate().len(), 0);
 
         let inside = record(vec![
             RawCell::NULL,
@@ -590,7 +590,7 @@ mod tests {
             &origin(),
         );
         assert!(filter.is_enabled());
-        assert!(filter.validate(&origin()).is_empty());
+        assert_eq!(filter.validate(&origin()).len(), 0);
 
         let matching = record(vec![RawCell::NULL, RawCell::new(b" DELETED ".to_vec())]);
         assert!(!filter.accepts(&matching).unwrap());
@@ -629,7 +629,7 @@ mod tests {
         assert_eq!(Plugin::name(&unknown), "column-value");
 
         let off = ColumnValueFilter::load(&EffectiveConfig::new(), &origin());
-        assert!(off.validate(&origin()).is_empty());
+        assert_eq!(off.validate(&origin()).len(), 0);
     }
 
     #[test]
@@ -729,7 +729,7 @@ mod tests {
     #[test]
     fn fea_054_an_empty_chain_accepts_everything_and_disabled_filters_are_not_registered() {
         let chain = FilterChain::new();
-        assert!(chain.is_empty());
+        assert_eq!(chain.len(), 0);
         assert!(chain.accepts(&record(vec![RawCell::NULL])).unwrap());
 
         let calls = Arc::new(AtomicUsize::new(0));

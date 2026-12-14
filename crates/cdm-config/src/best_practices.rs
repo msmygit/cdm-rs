@@ -643,7 +643,7 @@ mod tests {
             table_size_gb: Some(10.0),
             ..BestPracticeInputs::default()
         });
-        assert!(small.diagnostics.is_empty(), "{:#?}", small.diagnostics);
+        assert_eq!(small.diagnostics.len(), 0, "{:#?}", small.diagnostics);
     }
 
     #[test]

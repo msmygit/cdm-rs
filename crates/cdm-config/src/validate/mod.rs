@@ -501,7 +501,7 @@ pub(crate) mod tests {
         config.schema.origin.keyspace_table = Some("ks.src".to_owned());
         let validator = Validator::new();
         assert!(validator.tier1(&config).iter().all(|d| !d.is_blocking()));
-        assert!(validator.tier2(&config).is_empty());
+        assert_eq!(validator.tier2(&config).len(), 0);
         let schema = FakeSchema::new().with(origin_table());
         assert!(validator
             .tier3(&config, &schema)

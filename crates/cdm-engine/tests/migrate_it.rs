@@ -685,6 +685,6 @@ against_a_cluster!(
 #[test]
 fn tst_102_the_suite_declares_the_engine_it_targets() {
     let engine = engine();
-    assert!(!engine.to_string().is_empty());
+    assert_ne!(engine.to_string().len(), 0);
     let _ = Duration::from_secs(1);
 }

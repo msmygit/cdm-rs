@@ -161,11 +161,11 @@ mod tests {
     #[test]
     fn cdc_031_each_conversion_names_both_types_and_its_provider() {
         let report = list().unwrap();
-        assert!(!report.conversions.is_empty());
+        assert_ne!(report.conversions.len(), 0);
         for conversion in &report.conversions {
-            assert!(!conversion.from.is_empty(), "{conversion:?}");
-            assert!(!conversion.to.is_empty(), "{conversion:?}");
-            assert!(!conversion.provider.is_empty(), "{conversion:?}");
+            assert_ne!(conversion.from.len(), 0, "{conversion:?}");
+            assert_ne!(conversion.to.len(), 0, "{conversion:?}");
+            assert_ne!(conversion.provider.len(), 0, "{conversion:?}");
         }
     }
 

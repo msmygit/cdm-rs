@@ -148,7 +148,7 @@ mod tests {
     fn tok_006_shuffling_is_a_no_op_for_zero_or_one_element() {
         let mut empty: Vec<u8> = Vec::new();
         shuffle_for_run(&mut empty, RunId::from_raw(7));
-        assert!(empty.is_empty());
+        assert_eq!(empty.len(), 0);
 
         let mut single = vec![99];
         shuffle_for_run(&mut single, RunId::from_raw(7));

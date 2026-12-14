@@ -131,7 +131,7 @@ mod tests {
 
     #[test]
     fn fea_023_an_empty_map_decodes_to_no_entries() {
-        assert!(map_entries(&[0, 0, 0, 0]).unwrap().is_empty());
+        assert_eq!(map_entries(&[0, 0, 0, 0]).unwrap().len(), 0);
     }
 
     #[test]

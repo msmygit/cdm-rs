@@ -55,7 +55,7 @@ fn cli_007_completions_are_generated_for_every_supported_shell() {
             script.contains("cdm"),
             "{shell} completion should mention the binary"
         );
-        assert!(!script.is_empty(), "{shell} completion was empty");
+        assert_ne!(script.len(), 0, "{shell} completion was empty");
     }
 }
 
@@ -174,7 +174,7 @@ fn cli_005_the_codec_catalogue_is_machine_readable() {
 
     let value: serde_json::Value = serde_json::from_str(&text).expect("valid JSON");
     let conversions = value["conversions"].as_array().expect("an array");
-    assert!(!conversions.is_empty());
+    assert_ne!(conversions.len(), 0);
     for conversion in conversions {
         assert!(conversion["from"].is_string(), "{conversion}");
         assert!(conversion["to"].is_string(), "{conversion}");

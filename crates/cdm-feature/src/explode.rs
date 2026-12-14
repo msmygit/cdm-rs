@@ -424,7 +424,7 @@ mod tests {
     fn fea_020_the_origin_column_must_exist_and_be_a_map() {
         let feature = ExplodeMap::load(&enabled());
         assert!(feature.is_enabled());
-        assert!(feature.validate(&schema("text", "int")).is_empty());
+        assert_eq!(feature.validate(&schema("text", "int")).len(), 0);
 
         let not_a_map = TableFacts::from_view(
             &table_view(TableRef::new("ks", "src"), &[("id", "int"), ("m", "text")]),
@@ -451,7 +451,7 @@ mod tests {
 
         let off = ExplodeMap::load(&EffectiveConfig::new());
         assert!(!off.is_enabled());
-        assert!(off.validate(&schema("text", "int")).is_empty());
+        assert_eq!(off.validate(&schema("text", "int")).len(), 0);
         assert_eq!(off.origin_column(), "");
     }
 
@@ -508,7 +508,7 @@ mod tests {
         assert_eq!(feature.origin_column(), "fruit-map");
         assert_eq!(feature.key_column(), "fruit-name");
         assert_eq!(feature.value_column(), "fruit-price");
-        assert!(feature.validate(&schema).is_empty());
+        assert_eq!(feature.validate(&schema).len(), 0);
 
         let plan = feature.resolve(&schema, &planner()).unwrap();
         assert_eq!(plan.origin_index(), 1);
@@ -552,7 +552,7 @@ mod tests {
         ]));
         assert_eq!(feature.origin_column(), "Fruit");
         assert_eq!(feature.key_column(), "fruit name");
-        assert!(feature.validate(&schema).is_empty());
+        assert_eq!(feature.validate(&schema).len(), 0);
         assert_eq!(
             feature.resolve(&schema, &planner()).unwrap().key_column(),
             "fruit name"
@@ -601,8 +601,8 @@ mod tests {
         let plan = ExplodeMap::load(&enabled())
             .resolve(&schema("text", "int"), &planner())
             .unwrap();
-        assert!(plan.explode(&RawCell::NULL).unwrap().is_empty());
-        assert!(plan.explode(&map_cell(&[])).unwrap().is_empty());
+        assert_eq!(plan.explode(&RawCell::NULL).unwrap().len(), 0);
+        assert_eq!(plan.explode(&map_cell(&[])).unwrap().len(), 0);
 
         let record = Record::new(
             PrimaryKey::new(vec![RawCell::new(vec![0, 0, 0, 1])]),
@@ -610,7 +610,7 @@ mod tests {
         );
         let mut sink: Vec<Record> = Vec::new();
         plan.transform(record, &mut sink).unwrap();
-        assert!(sink.is_empty(), "an empty map counts as SKIPPED, not ERROR");
+        assert_eq!(sink.len(), 0, "an empty map counts as SKIPPED, not ERROR");
     }
 
     #[test]
@@ -637,15 +637,18 @@ mod tests {
         assert_eq!(Plugin::name(&plan), "explode-map");
         assert_eq!(Plugin::provider(&plan), PROVIDER);
         assert!(FeaturePlugin::is_enabled(&plan, &EffectiveConfig::new()));
-        assert!(FeaturePlugin::validate(
-            &plan,
-            &EffectiveConfig::new(),
-            &SchemaPair::new(
-                table_view(TableRef::new("ks", "src"), &[]),
-                table_view(TableRef::new("ks", "dst"), &[]),
+        assert_eq!(
+            FeaturePlugin::validate(
+                &plan,
+                &EffectiveConfig::new(),
+                &SchemaPair::new(
+                    table_view(TableRef::new("ks", "src"), &[]),
+                    table_view(TableRef::new("ks", "dst"), &[]),
+                )
             )
-        )
-        .is_empty());
+            .len(),
+            0
+        );
     }
 
     #[test]

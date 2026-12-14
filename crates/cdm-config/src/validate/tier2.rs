@@ -563,7 +563,7 @@ mod tests {
         assert_eq!(rules(&config), ["CFG-030"]);
 
         config.feature.constant_columns.values = Some("'x',1,true".to_owned());
-        assert!(rules(&config).is_empty());
+        assert_eq!(rules(&config).len(), 0);
     }
 
     #[test]
@@ -578,7 +578,7 @@ mod tests {
         // Choosing a separator the values do not contain makes the counts agree again.
         config.feature.constant_columns.values = Some("['x','y']|1".to_owned());
         config.feature.constant_columns.split_regex = r"\|".to_owned();
-        assert!(rules(&config).is_empty());
+        assert_eq!(rules(&config).len(), 0);
     }
 
     #[test]
@@ -592,7 +592,7 @@ mod tests {
         assert_eq!(rules(&values_only), ["CFG-030"]);
 
         // Neither set is the normal case and is silent.
-        assert!(rules(&valid()).is_empty());
+        assert_eq!(rules(&valid()).len(), 0);
     }
 
     #[test]
@@ -605,7 +605,7 @@ mod tests {
         assert_eq!(rules(&config), ["CFG-031"]);
 
         config.feature.explode_map.target_value_column = Some("v".to_owned());
-        assert!(rules(&config).is_empty());
+        assert_eq!(rules(&config).len(), 0);
 
         // A blank is as good as absent, so two blanks and a name is still incomplete.
         config.feature.explode_map.target_value_column = Some("   ".to_owned());
@@ -633,7 +633,7 @@ mod tests {
         let mut good = valid();
         good.filter.writetime.min = Some(100);
         good.filter.writetime.max = Some(200);
-        assert!(only_min_rules(&good).is_empty());
+        assert_eq!(only_min_rules(&good).len(), 0);
     }
 
     /// The writetime rules also trip `CFG-034`, which has its own test; filter it out here.
@@ -671,7 +671,7 @@ mod tests {
 
         let mut zero = valid();
         zero.transform.custom_writetime_increment = 0;
-        assert!(rules(&zero).is_empty());
+        assert_eq!(rules(&zero).len(), 0);
     }
 
     #[test]
@@ -687,7 +687,7 @@ mod tests {
             .collect();
         assert_eq!(notices.len(), 2, "{diagnostics:#?}");
         assert!(notices.iter().all(|d| d.severity == Severity::Info));
-        assert!(rules(&config).is_empty(), "a notice is not a failure");
+        assert_eq!(rules(&config).len(), 0, "a notice is not a failure");
     }
 
     #[test]
@@ -702,7 +702,7 @@ mod tests {
         assert_eq!(rules(&config), ["CFG-038", "CFG-038", "CFG-038"]);
 
         config.schema.origin.column.rename = vec!["id:new_id".to_owned()];
-        assert!(rules(&config).is_empty());
+        assert_eq!(rules(&config).len(), 0);
     }
 
     #[test]
@@ -745,7 +745,7 @@ mod tests {
         assert_eq!(rules(&config), ["CFG-020"]);
 
         config.feature.extract_json.property_mapping = Some("name:full_name,age:age".to_owned());
-        assert!(rules(&config).is_empty());
+        assert_eq!(rules(&config).len(), 0);
 
         config.feature.extract_json.property_mapping = Some("name:full_name,broken".to_owned());
         assert_eq!(rules(&config), ["CFG-020"]);

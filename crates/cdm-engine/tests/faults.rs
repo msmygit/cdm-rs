@@ -316,8 +316,9 @@ async fn tst_040_injected_faults_that_lose_enough_rows_abort_the_run() {
         "the limit is exceeded strictly, and the run stops at the first range that does so"
     );
     assert_eq!(report.outcomes().len(), 6);
-    assert!(
-        !report.unclaimed_ranges().is_empty(),
+    assert_ne!(
+        report.unclaimed_ranges().len(),
+        0,
         "ENG-010: what the run did not claim is left for a resume"
     );
     assert_eq!(

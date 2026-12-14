@@ -743,7 +743,7 @@ mod tests {
             config.connect.origin.tls.truststore.store_type,
             crate::types::TrustStoreType::Pem
         );
-        assert!(outcome.diagnostics.is_empty(), "{:?}", outcome.diagnostics);
+        assert_eq!(outcome.diagnostics.len(), 0, "{:?}", outcome.diagnostics);
     }
 
     #[test]
@@ -800,7 +800,7 @@ mod tests {
         let outcome = ConfigLoader::new()
             .with_properties_str(&document, "everything.properties")
             .load();
-        assert!(outcome.diagnostics.is_empty(), "{:#?}", outcome.diagnostics);
+        assert_eq!(outcome.diagnostics.len(), 0, "{:#?}", outcome.diagnostics);
         assert!(outcome.config.is_some());
     }
 
@@ -852,7 +852,7 @@ mod tests {
                 "cdm.properties",
             )
             .load();
-        assert!(outcome.diagnostics.is_empty(), "{:?}", outcome.diagnostics);
+        assert_eq!(outcome.diagnostics.len(), 0, "{:?}", outcome.diagnostics);
         assert_eq!(outcome.config.unwrap().perfops.num_parts, 3);
     }
 

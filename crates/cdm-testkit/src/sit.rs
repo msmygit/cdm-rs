@@ -744,7 +744,7 @@ mod tests {
         // where it fails: on every pull request, rather than in the Docker-backed suite that a
         // typo would otherwise reach only after a container has started.
         for case in cases().expect("tests/sit must be walkable") {
-            assert!(!case.steps().is_empty(), "{} declares no steps", case.id());
+            assert_ne!(case.steps().len(), 0, "{} declares no steps", case.id());
         }
     }
 

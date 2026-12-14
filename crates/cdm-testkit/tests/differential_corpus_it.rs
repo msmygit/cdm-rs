@@ -148,7 +148,7 @@ async fn tst_020_writetime_is_selectable_for_exactly_the_columns_the_corpus_says
         .filter(|column| column.timestamp_eligible())
         .map(|column| column.name())
         .collect();
-    assert!(!eligible.is_empty());
+    assert_ne!(eligible.len(), 0);
     for batch in eligible.chunks(4) {
         let projection: Vec<String> = batch
             .iter()

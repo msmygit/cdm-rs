@@ -232,8 +232,9 @@ against_every_engine!(
             statements.target_upsert.as_str(),
         ] {
             let prepared = prepare(&session, cql).await;
-            assert!(
-                !prepared.get_statement().is_empty(),
+            assert_ne!(
+                prepared.get_statement().len(),
+                0,
                 "{engine}: `{cql}` prepared to nothing"
             );
         }

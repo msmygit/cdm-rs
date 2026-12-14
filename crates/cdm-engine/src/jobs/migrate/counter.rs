@@ -244,13 +244,13 @@ mod tests {
                 target_index: 2
             }]
         );
-        assert!(!plan.is_empty());
+        assert_ne!(plan.len(), 0);
     }
 
     #[test]
     fn mig_030_a_plain_table_resolves_no_counter_columns() {
         let plan = CounterPlan::resolve(&plain_mapping()).unwrap();
-        assert!(plan.is_empty());
+        assert_eq!(plan.len(), 0);
     }
 
     #[test]
@@ -294,7 +294,7 @@ mod tests {
         let source: &Row = &row;
         let current = origin_row(vec![None, None, Some(9)]);
         let current: &Row = &current;
-        assert!(plan.deltas(&source, Some(&current)).unwrap().is_empty());
+        assert_eq!(plan.deltas(&source, Some(&current)).unwrap().len(), 0);
     }
 
     #[test]

@@ -515,7 +515,7 @@ mod tests {
     fn tst_040_every_fault_kind_is_listed() {
         assert_eq!(FaultKind::ALL.len(), 6);
         for kind in FaultKind::ALL {
-            assert!(!kind.as_str().is_empty());
+            assert_ne!(kind.as_str().len(), 0);
             assert!(kind.message().contains("injected fault"));
             assert_eq!(kind.to_string(), kind.as_str());
         }
@@ -682,7 +682,7 @@ mod tests {
             Arc::clone(&inner) as Arc<dyn TestSession>,
             FaultPlan::none(),
         );
-        assert!(session.plan().is_empty());
+        assert_eq!(session.plan().len(), 0);
         assert_eq!(session.plan().len(), 0);
 
         let rows = session.execute("SELECT k FROM t").await.unwrap();
@@ -732,7 +732,7 @@ mod tests {
             .always("SELECT", Fault::origin(FaultKind::ReadTimeout))
             .always("INSERT", Fault::target(FaultKind::WriteTimeout));
         assert_eq!(plan.len(), 2);
-        assert!(!plan.is_empty());
+        assert_ne!(plan.len(), 0);
         assert_eq!(
             plan.faults(),
             vec![

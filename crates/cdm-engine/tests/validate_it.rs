@@ -387,7 +387,7 @@ against_every_engine!(
         assert_eq!(count(&report, CounterKind::Valid), 5);
         assert_eq!(count(&report, CounterKind::Mismatch), 0);
         assert_eq!(count(&report, CounterKind::Missing), 0);
-        assert!(after.diff.captured().is_empty());
+        assert_eq!(after.diff.captured().len(), 0);
         assert!(report
             .outcomes()
             .iter()

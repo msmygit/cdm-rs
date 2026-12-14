@@ -110,7 +110,7 @@ pub trait ClusterTopology: std::fmt::Debug {
 ///
 /// assert_eq!(topology.partitioner().unwrap(), Partitioner::Murmur3);
 /// assert_eq!(topology.ring().unwrap().len(), 1);
-/// assert!(topology.size_estimates(&table).unwrap().is_empty());
+/// assert_eq!(topology.size_estimates(&table).unwrap().len(), 0);
 /// ```
 #[derive(Debug, Clone)]
 pub struct InMemoryTopology {
@@ -212,7 +212,7 @@ mod tests {
         assert_eq!(estimates.len(), 1);
         assert_eq!(estimates[0].partitions_count, 1_000);
         assert_eq!(estimates[0].mean_partition_size, 256);
-        assert!(topology.size_estimates(&other).unwrap().is_empty());
+        assert_eq!(topology.size_estimates(&other).unwrap().len(), 0);
     }
 
     #[test]

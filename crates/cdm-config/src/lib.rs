@@ -83,7 +83,7 @@ mod tests {
 
     #[test]
     fn version_is_populated() {
-        assert!(!VERSION.is_empty());
+        assert_ne!(VERSION.len(), 0);
     }
 
     #[test]
@@ -122,8 +122,9 @@ mod tests {
                 }
             }
         }
-        assert!(
-            offenders.is_empty(),
+        assert_eq!(
+            offenders.len(),
+            0,
             "panicking constructs found: {offenders:?}"
         );
     }

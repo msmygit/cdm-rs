@@ -605,7 +605,7 @@ mod tests {
             ranges,
             vec![range(0, 9), range(10, 19), range(20, 29), range(30, 39)]
         );
-        assert!(plan.quarantined().is_empty());
+        assert_eq!(plan.quarantined().len(), 0);
         assert_eq!(plan.considered(), 6);
     }
 
@@ -677,7 +677,7 @@ mod tests {
             plan.fallback_reason(),
             Some(&FallbackReason::RunNotFound(RunId::from_raw(7)))
         );
-        assert!(plan.ranges().is_empty());
+        assert_eq!(plan.ranges().len(), 0);
         assert!(plan.fallback_reason().unwrap().message().contains('7'));
     }
 
@@ -725,7 +725,7 @@ mod tests {
             RerunPolicy::idempotent(),
             1,
         );
-        assert!(plan.ranges().is_empty());
+        assert_eq!(plan.ranges().len(), 0);
         assert!(!plan.is_fallback());
     }
 
@@ -781,7 +781,7 @@ mod tests {
     fn trk_033_subdivision_never_makes_a_pending_range_disappear() {
         for multiplier in [2_u32, 3, 7, 64] {
             let parts = subdivide(range(0, 5), multiplier).unwrap();
-            assert!(!parts.is_empty());
+            assert_ne!(parts.len(), 0);
             assert_eq!(parts[0].min(), 0);
             assert_eq!(parts[parts.len() - 1].max(), 5);
         }

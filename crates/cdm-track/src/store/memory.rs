@@ -515,7 +515,7 @@ mod tests {
         assert_eq!(store.name(), "memory");
         assert_eq!(store.provider(), "cdm-track");
         assert_eq!(store.run(RunId::from_raw(1)).await.unwrap(), None);
-        assert!(store.ranges(RunId::from_raw(1)).await.unwrap().is_empty());
+        assert_eq!(store.ranges(RunId::from_raw(1)).await.unwrap().len(), 0);
         // Updating a run that does not exist is an error rather than a silent no-op: a tracker
         // that cannot find its own run row has lost the thread and must say so.
         assert!(store

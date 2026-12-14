@@ -108,7 +108,7 @@ mod tests {
     fn eng_001_ranges_are_handed_out_in_plan_order() {
         let queue = WorkQueue::new(ranges(3));
         assert_eq!(queue.len(), 3);
-        assert!(!queue.is_empty());
+        assert_ne!(queue.len(), 0);
         assert_eq!(queue.claim().unwrap().min(), 0);
         assert_eq!(queue.claim().unwrap().min(), 100);
         assert_eq!(queue.claim().unwrap().min(), 200);
@@ -125,13 +125,13 @@ mod tests {
         // Overshooting the cursor must not inflate the progress figures.
         assert_eq!(queue.claimed(), 1);
         assert_eq!(queue.remaining(), 0);
-        assert!(queue.unclaimed().is_empty());
+        assert_eq!(queue.unclaimed().len(), 0);
     }
 
     #[test]
     fn eng_001_an_empty_plan_yields_nothing() {
         let queue = WorkQueue::new(Vec::new());
-        assert!(queue.is_empty());
+        assert_eq!(queue.len(), 0);
         assert_eq!(queue.len(), 0);
         assert_eq!(queue.claim(), None);
     }

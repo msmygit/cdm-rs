@@ -967,14 +967,14 @@ mod tests {
         assert_eq!(findings.len(), 1);
         assert!(findings[0].title.contains("no columns to measure"));
         // Disabled, there is nothing to complain about.
-        assert!(Guardrail::default().validate(&empty).is_empty());
+        assert_eq!(Guardrail::default().validate(&empty).len(), 0);
     }
 
     #[test]
     fn grd_002_a_valid_configuration_produces_no_diagnostics() {
         let feature =
             Guardrail::load(&config(&[("feature.guardrail.column_size_kb", "1")])).unwrap();
-        assert!(feature.validate(&origin()).is_empty());
+        assert_eq!(feature.validate(&origin()).len(), 0);
     }
 
     // ---------------------------------------------------------------------------------------

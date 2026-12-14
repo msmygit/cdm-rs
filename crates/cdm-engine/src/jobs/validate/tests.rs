@@ -490,8 +490,9 @@ async fn val_001_a_filtered_row_is_skipped_and_costs_the_target_nothing() {
     assert_eq!(run.count(CounterKind::Read), 1);
     assert_eq!(run.count(CounterKind::Skipped), 1);
     assert_eq!(run.count(CounterKind::Missing), 0);
-    assert!(
-        run.target.ops().is_empty(),
+    assert_eq!(
+        run.target.ops().len(),
+        0,
         "a filtered row must not reach the target: {:?}",
         run.target.ops()
     );
@@ -530,7 +531,7 @@ async fn val_008_a_fully_matching_record_is_valid_and_says_nothing() {
 
     assert_eq!(run.count(CounterKind::Valid), 1);
     assert_eq!(run.count(CounterKind::Mismatch), 0);
-    assert!(run.diff_lines().is_empty());
+    assert_eq!(run.diff_lines().len(), 0);
     assert_eq!(*run.verdict.as_ref().unwrap(), RangeVerdict::Pass);
 }
 
@@ -591,8 +592,9 @@ async fn val_004_a_counter_row_is_not_reinserted_without_the_explicit_opt_in() {
     .await;
     assert_eq!(refused.count(CounterKind::Missing), 1);
     assert_eq!(refused.count(CounterKind::CorrectedMissing), 0);
-    assert!(
-        refused.target.writes().is_empty(),
+    assert_eq!(
+        refused.target.writes().len(),
+        0,
         "a counter row was re-inserted"
     );
     // Nothing was corrected, so the range is DIFF and a resume re-plans it (TRK-031).
@@ -780,7 +782,7 @@ fn val_006_the_detail_lists_every_differing_column_in_target_order() {
     // Deterministic order, unlike Java's parallel stream over a shared StringBuffer.
     assert_eq!(mismatch.columns(), vec!["a", "b"]);
     assert_eq!(mismatch.len(), 2);
-    assert!(!mismatch.is_empty());
+    assert_ne!(mismatch.len(), 0);
     assert!(mismatch.detail().starts_with("Target column:a-origin["));
 }
 
@@ -1306,7 +1308,7 @@ async fn val_013_a_record_names_the_run_the_range_the_key_the_kind_and_the_colum
     // VAL-002: a missing row has no columns, because nothing was compared.
     let missing = &records[1];
     assert_eq!(missing.kind, DiscrepancyKind::Missing);
-    assert!(missing.columns.is_empty());
+    assert_eq!(missing.columns.len(), 0);
     assert_eq!(run.count(CounterKind::Valid), 0);
     assert_eq!(run.report.records(), 2);
 }
@@ -1494,7 +1496,7 @@ async fn val_013_no_report_is_written_when_the_format_is_none() {
     let run = seeded(ReportFormat::None, true).await;
     assert!(!run.report.is_enabled());
     assert_eq!(run.report.records(), 0);
-    assert!(run.report_text().is_empty());
+    assert_eq!(run.report_text().len(), 0);
     assert!(run.report.reference().is_none());
     // The findings still reached the diff log, which is not optional.
     assert_eq!(run.diff_lines().len(), 2);
@@ -2000,7 +2002,7 @@ async fn fea_023_a_null_or_empty_map_is_one_skipped_record_and_no_lookup_at_all(
     assert_eq!(run.count(CounterKind::Read), 2);
     assert_eq!(run.count(CounterKind::Skipped), 2);
     assert_eq!(run.count(CounterKind::Missing), 0);
-    assert!(run.target.ops().is_empty());
+    assert_eq!(run.target.ops().len(), 0);
 }
 
 #[tokio::test(flavor = "multi_thread")]

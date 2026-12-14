@@ -562,7 +562,7 @@ mod tests {
         assert_eq!(rules(&empty), ["CFG-022"]);
 
         // Supplying it is enough to make a default configuration valid.
-        assert!(rules(&valid()).is_empty());
+        assert_eq!(rules(&valid()).len(), 0);
 
         let mut malformed = valid();
         malformed.schema.origin.keyspace_table = Some("no_dot".to_owned());
@@ -577,7 +577,7 @@ mod tests {
     fn cfg_023_a_malformed_target_table_is_rejected_but_an_absent_one_is_not() {
         let mut config = valid();
         config.schema.target.keyspace_table = None;
-        assert!(rules(&config).is_empty());
+        assert_eq!(rules(&config).len(), 0);
 
         config.schema.target.keyspace_table = Some("nodot".to_owned());
         assert_eq!(rules(&config), ["CFG-023"]);
@@ -591,7 +591,7 @@ mod tests {
 
         // A bundle is the other way to satisfy it.
         config.connect.origin.scb = Some("/tmp/scb.zip".into());
-        assert!(rules(&config).is_empty());
+        assert_eq!(rules(&config).len(), 0);
 
         // Both sides are checked, and both are reported at once.
         let mut both = valid();
@@ -612,7 +612,7 @@ mod tests {
         config.connect.origin.tls.truststore.password = Some(Secret::new("x"));
         config.connect.origin.tls.keystore.path = Some("/k.jks".into());
         config.connect.origin.tls.keystore.password = Some(Secret::new("y"));
-        assert!(rules(&config).is_empty());
+        assert_eq!(rules(&config).len(), 0);
 
         // An empty cipher-suite list is as bad as an absent store.
         config.connect.origin.tls.cipher_suites.clear();
@@ -624,7 +624,7 @@ mod tests {
         let mut config = valid();
         config.connect.target.tls.enabled = true;
         config.connect.target.scb = Some("/tmp/scb.zip".into());
-        assert!(rules(&config).is_empty());
+        assert_eq!(rules(&config).len(), 0);
     }
 
     #[test]
@@ -642,7 +642,7 @@ mod tests {
         assert!(warnings
             .iter()
             .all(|d| d.rule.as_deref() == Some("CFG-026")));
-        assert!(rules(&config).is_empty(), "a warning is not a failure");
+        assert_eq!(rules(&config).len(), 0, "a warning is not a failure");
     }
 
     #[test]
@@ -659,14 +659,14 @@ mod tests {
         assert_eq!(rules(&config), ["CFG-035"]);
 
         config.feature.guardrail.column_size_kb = 0.0;
-        assert!(rules(&config).is_empty());
+        assert_eq!(rules(&config).len(), 0);
         let disabled = check(&config, ValidationOptions::default());
         assert!(disabled
             .iter()
             .any(|d| d.severity == Severity::Info && d.rule.as_deref() == Some("CFG-035")));
 
         config.feature.guardrail.column_size_kb = 10.0;
-        assert!(check(&config, ValidationOptions::default()).is_empty());
+        assert_eq!(check(&config, ValidationOptions::default()).len(), 0);
     }
 
     #[test]
@@ -706,6 +706,6 @@ mod tests {
         good.transform.codec_timestamp_zone = "America/New_York".to_owned();
         good.metrics.otlp.endpoint = Some("https://otel:4317".to_owned());
         good.feature.constant_columns.split_regex = r"\s*,\s*".to_owned();
-        assert!(rules(&good).is_empty());
+        assert_eq!(rules(&good).len(), 0);
     }
 }

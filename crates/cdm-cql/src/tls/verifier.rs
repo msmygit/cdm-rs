@@ -270,7 +270,7 @@ mod tests {
     fn con_006_the_verifier_advertises_the_providers_schemes() {
         let pki = Pki::new();
         let verifier = verifier(&pki, None);
-        assert!(!verifier.supported_verify_schemes().is_empty());
+        assert_ne!(verifier.supported_verify_schemes().len(), 0);
         assert!(verifier.expected_name().is_none());
         assert!(format!("{verifier:?}").contains("anchors"));
     }

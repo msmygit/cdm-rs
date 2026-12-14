@@ -1038,7 +1038,7 @@ mod tests {
     #[test]
     fn cdc_010_a_plan_is_resolved_once_and_then_applied_many_times() {
         let planner = planner();
-        assert!(!planner.registry().is_empty());
+        assert_ne!(planner.registry().len(), 0);
         let plan = planner.plan_column("n", &CqlTypeInfo::Int, &CqlTypeInfo::Text);
         for value in 0..10_i32 {
             let converted = plan

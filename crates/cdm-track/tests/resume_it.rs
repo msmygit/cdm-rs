@@ -546,7 +546,7 @@ against_a_cluster!(
 /// the one case that must still run so `cargo test --workspace` proves the file compiles.
 #[test]
 fn tst_102_the_suite_declares_the_engine_it_targets() {
-    assert!(!engine().to_string().is_empty());
+    assert_ne!(engine().to_string().len(), 0);
     // A resume needs more than one range to have anything to resume.
     const { assert!(NUM_PARTS > 1) };
 }
