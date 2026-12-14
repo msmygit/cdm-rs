@@ -244,13 +244,13 @@ mod tests {
                 target_index: 2
             }]
         );
-        assert_ne!(plan.len(), 0);
+        assert!(!plan.is_empty());
     }
 
     #[test]
     fn mig_030_a_plain_table_resolves_no_counter_columns() {
         let plan = CounterPlan::resolve(&plain_mapping()).unwrap();
-        assert_eq!(plan.len(), 0);
+        assert!(plan.is_empty());
     }
 
     #[test]
