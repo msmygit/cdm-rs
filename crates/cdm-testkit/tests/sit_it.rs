@@ -90,12 +90,15 @@ fn engine() -> Engine {
         .unwrap_or_else(|| Engine::cassandra("5.0"))
 }
 
-/// The one node every case shares.
+/// The one node every case shares, or why it could not be started.
 ///
 /// Java's harness starts one container for the whole suite and resets the keyspaces between
-/// cases; this does the same, for the same reason. Nineteen containers would take longer to start
-/// than the suite takes to run, and the CQL port is a singleton on the host either way.
-static NODE: OnceLock<Shared> = OnceLock::new();
+/// cases; this does the same, for the same reason: nineteen containers would take longer to start
+/// than the suite takes to run.
+///
+/// A failure is cached rather than retried, so the other cases fail at once with the same reason
+/// instead of each spending minutes starting — and failing to start — a node of its own.
+static NODE: OnceLock<Result<Shared, String>> = OnceLock::new();
 
 /// The container name the suite's node is given. `cargo xtask sit` knows it too.
 const SIT_CONTAINER: &str = "cdm-sit-node";
@@ -106,30 +109,52 @@ struct Shared {
 }
 
 fn node() -> &'static Shared {
-    NODE.get_or_init(|| {
-        let runtime = tokio::runtime::Builder::new_multi_thread()
-            .enable_all()
-            .build()
-            .expect("a tokio runtime");
-        // A named container, because this one is held in a `static` and a `static` is never
-        // dropped: nothing stops it when the process exits, and the next run would then fail to
-        // bind the fixed CQL port. `cargo xtask sit` removes this exact name before and after.
-        let options = cdm_testkit::FixtureOptions::default()
-            .with_container_name(Some(SIT_CONTAINER.to_owned()));
-        let fixture = runtime
-            .block_on(ClusterFixture::start_with(&engine(), &options))
-            .expect("the SIT node must start");
+    match NODE.get_or_init(start_node) {
+        Ok(shared) => shared,
+        Err(reason) => panic!("the shared SIT node is unavailable, so no case can run: {reason}"),
+    }
+}
+
+/// Starts the shared node and creates the keyspaces every case uses.
+///
+/// Every fallible step runs inside `block_on` and reports by `Err`, never by panicking: a fixture
+/// dropped on that path is dropped inside the runtime, its container is removed, and the caller
+/// sees the real error. This used to `expect` each step inside `get_or_init`, and a failed
+/// keyspace creation then dropped the fixture while unwinding on a thread with no runtime;
+/// `testcontainers` panicked again, the binary aborted, and `cdm-sit-node` was left holding its
+/// port (`TST-102`). `ClusterFixture` is now safe to drop anywhere, so this is belt and braces.
+fn start_node() -> Result<Shared, String> {
+    let runtime = tokio::runtime::Builder::new_multi_thread()
+        .enable_all()
+        .build()
+        .map_err(|e| format!("cannot build a Tokio runtime for the SIT node: {e}"))?;
+    let engine = engine();
+    // A named container, because this one is held in a `static` and a `static` is never
+    // dropped: nothing stops it when the process exits. The name is what lets the next run — and
+    // `cargo xtask sit`, before and after — remove exactly this container. It is published on a
+    // free port, not 9042, so that a node outliving the process cannot block a later suite that
+    // pins the well-known port (`connect_it`, `driver_spike`) (`TST-103`).
+    let options =
+        cdm_testkit::FixtureOptions::default().with_container_name(Some(SIT_CONTAINER.to_owned()));
+    let fixture = runtime.block_on(async {
+        let fixture = ClusterFixture::start_on_a_free_port(&engine, &options)
+            .await
+            .map_err(|e| format!("the SIT node ({engine}) did not start: {e}"))?;
         // Java's `environment.sh` creates these once, before any case runs.
-        runtime
-            .block_on(fixture.exec_cql(
+        fixture
+            .exec_cql(
                 "CREATE KEYSPACE IF NOT EXISTS origin WITH replication = \
                  {'class':'SimpleStrategy','replication_factor':1}; \
                  CREATE KEYSPACE IF NOT EXISTS target WITH replication = \
                  {'class':'SimpleStrategy','replication_factor':1};",
-            ))
-            .expect("the origin and target keyspaces must be creatable");
-        Shared { runtime, fixture }
-    })
+            )
+            .await
+            .map_err(|e| {
+                format!("the origin and target keyspaces could not be created on {engine}: {e}")
+            })?;
+        Ok::<_, String>(fixture)
+    })?;
+    Ok(Shared { runtime, fixture })
 }
 
 /// The environment variable that names the `cdm` binary explicitly. `cargo xtask sit` sets it.
@@ -294,6 +319,61 @@ fn expectation_for(case: &SitCase, expected: &str, engine: &Engine) -> (String, 
     }
     let text = case.read(expected).expect("the expectation is readable");
     (expected.to_owned(), text)
+}
+
+/// Whether a container called `name` exists, running or not, under `docker` or `podman`.
+fn container_exists(name: &str) -> bool {
+    ["docker", "podman"].into_iter().any(|runtime| {
+        Command::new(runtime)
+            .args(["container", "inspect", name])
+            .stdout(std::process::Stdio::null())
+            .stderr(std::process::Stdio::null())
+            .status()
+            .is_ok_and(|status| status.success())
+    })
+}
+
+/// The 2026-12-14 abort, reproduced on a node of its own (`TST-102`, `TST-103`).
+///
+/// Setup that panics while it holds a fixture, on a thread with no Tokio runtime entered — what
+/// the shared node's `get_or_init` used to do when keyspace creation failed. `testcontainers`
+/// needs a runtime to remove a container, so the drop panicked during the unwind, the binary
+/// aborted, and the node was left behind holding its port. Now the panic must surface as a
+/// panic, and the container must be gone by the time it has.
+///
+/// A separate name and a free port, so the shared node is untouched.
+#[test]
+#[ignore = "needs a container runtime; run with `cargo xtask sit`"]
+fn tst_102_a_fixture_dropped_while_setup_unwinds_is_removed_and_does_not_abort() {
+    skip_without_container_runtime!();
+    let probe = "cdm-sit-teardown-probe";
+    let runtime = tokio::runtime::Builder::new_multi_thread()
+        .enable_all()
+        .build()
+        .expect("a tokio runtime");
+    let options =
+        cdm_testkit::FixtureOptions::default().with_container_name(Some(probe.to_owned()));
+    let fixture = runtime
+        .block_on(ClusterFixture::start_on_a_free_port(&engine(), &options))
+        .expect("the probe node must start");
+    assert!(
+        container_exists(probe),
+        "the probe node is not named {probe}"
+    );
+
+    let unwound = std::panic::catch_unwind(std::panic::AssertUnwindSafe(move || {
+        let _held = fixture;
+        panic!("simulated setup failure: the keyspaces could not be created");
+    }));
+
+    assert!(
+        unwound.is_err(),
+        "the setup failure must surface as a panic"
+    );
+    assert!(
+        !container_exists(probe),
+        "{probe} outlived its fixture; remove it with `docker rm --force {probe}`"
+    );
 }
 
 /// Loads and runs one case by phase and name.

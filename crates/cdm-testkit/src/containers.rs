@@ -434,8 +434,8 @@ impl FixtureOptions {
     /// A fixture held in a `static` — as the SIT parity suite's shared node is, because nineteen
     /// cases against nineteen containers would take longer to start than the suite takes to run —
     /// is never dropped, so nothing stops it when the test process exits. A known name is what
-    /// lets `cargo xtask sit` stop exactly that container before and after the suite, instead of
-    /// leaving one behind to collide with the next run on the fixed CQL port.
+    /// lets the next start ([`ClusterFixture::start_with`]) and `cargo xtask sit` remove exactly
+    /// that container, instead of leaving one behind to collide with the next run.
     #[must_use]
     pub fn with_container_name(mut self, name: Option<String>) -> Self {
         self.container_name = name;
@@ -448,15 +448,85 @@ impl FixtureOptions {
     }
 }
 
+/// Removes the container called `name`, running or not, if there is one.
+///
+/// Tries `docker`, then `podman` if `docker` is missing or fails. Never fails itself: the caller
+/// wants the name free, and a name nobody holds already is — `docker rm --force` reports success
+/// for one — while a host with no runtime has nothing that could hold it.
+///
+/// This is what lets a *named* fixture survive a predecessor that was never cleaned up — the SIT
+/// suite's node lives in a `static`, which is never dropped, and a test binary that aborts never
+/// runs its destructors at all. [`ClusterFixture::start_with`] calls it before starting a named
+/// container, and `cargo xtask sit` calls it after the suite (`TST-102`, `TST-103`).
+pub fn remove_named_container(name: &str) {
+    let _removed = ["docker", "podman"].into_iter().any(|runtime| {
+        std::process::Command::new(runtime)
+            .args(["rm", "--force", name])
+            .stdout(std::process::Stdio::null())
+            .stderr(std::process::Stdio::null())
+            .status()
+            .is_ok_and(|status| status.success())
+    });
+}
+
+/// Drops `value` with a Tokio runtime entered, whether or not the caller is inside one.
+///
+/// `testcontainers`' `ContainerAsync::drop` removes the container by calling
+/// `Handle::current()`, which **panics** outside a runtime. A fixture dropped on a plain thread —
+/// most often while unwinding from a failed assertion in synchronous setup code, such as the SIT
+/// suite's `OnceLock` initialiser — therefore panicked *during a panic*, which aborts the whole
+/// test binary: every remaining test is lost, the real failure is buried under "there is no
+/// reactor running", and the container is never removed, so it keeps its host port until someone
+/// removes it by hand (`TST-102`, `TST-103`).
+///
+/// Inside a runtime this is a plain `drop`. Outside one it builds a throwaway current-thread
+/// runtime and drops `value` with it entered; `testcontainers` then does the removal on its own
+/// drop-worker thread. If even that runtime cannot be built, `value` is leaked rather than
+/// dropped — a leaked container is reported and recoverable, an abort is neither.
+fn drop_inside_a_runtime<T>(value: T, what: &str) {
+    if tokio::runtime::Handle::try_current().is_ok() {
+        drop(value);
+        return;
+    }
+    match tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()
+    {
+        Ok(runtime) => {
+            let _entered = runtime.enter();
+            drop(value);
+        }
+        Err(e) => {
+            eprintln!(
+                "cannot build a Tokio runtime to release {what} ({e}); leaving it behind. \
+                 Remove it with `docker rm --force <container>`."
+            );
+            std::mem::forget(value);
+        }
+    }
+}
+
 /// A running single-node cluster, ready to accept CQL (`TST-100`).
 ///
-/// Dropping it stops the container.
+/// Dropping it stops and removes the container — from inside a Tokio runtime or outside one,
+/// including while a panic unwinds, when `testcontainers` alone would panic again and abort the
+/// test binary (`TST-102`).
 #[derive(Debug)]
 pub struct ClusterFixture {
     engine: Engine,
     native_port: u16,
     host_port: u16,
-    container: ContainerAsync<GenericImage>,
+    /// `Some` for the fixture's whole life; `None` only inside `Drop`, which takes it so that it
+    /// can be dropped with a runtime entered.
+    container: Option<ContainerAsync<GenericImage>>,
+}
+
+impl Drop for ClusterFixture {
+    fn drop(&mut self) {
+        if let Some(container) = self.container.take() {
+            drop_inside_a_runtime(container, &format!("the {} container", self.engine));
+        }
+    }
 }
 
 impl ClusterFixture {
@@ -476,13 +546,18 @@ impl ClusterFixture {
         Self::start_on_a_free_port(engine, &FixtureOptions::default()).await
     }
 
-    /// Starts `engine` on a port nothing else is using, retrying if it is taken in between.
+    /// Starts `engine` with `options`, but on a port nothing else is using, retrying if it is
+    /// taken in between. `options`' own port is ignored.
     ///
     /// `TST-103`. There is an unavoidable gap between choosing a free port and Docker binding it,
     /// so a conflict is possible however carefully the port is chosen; what makes it a non-issue
     /// is that a *fresh* port is chosen on each attempt, so a retry does not simply collide again
     /// the way retrying on `9042` would.
-    async fn start_on_a_free_port(
+    ///
+    /// # Errors
+    ///
+    /// As [`ClusterFixture::start`].
+    pub async fn start_on_a_free_port(
         engine: &Engine,
         options: &FixtureOptions,
     ) -> Result<Self, CdmError> {
@@ -506,11 +581,19 @@ impl ClusterFixture {
 
     /// Starts `engine` with explicit options.
     ///
+    /// A named container ([`FixtureOptions::with_container_name`]) first replaces any container
+    /// already holding that name — see [`remove_named_container`]. A name is a singleton on the
+    /// host, so a leftover could only make the start fail; this turns a crashed predecessor into
+    /// a non-event instead of a "name already in use" error.
+    ///
     /// # Errors
     ///
     /// As [`ClusterFixture::start`].
     pub async fn start_with(engine: &Engine, options: &FixtureOptions) -> Result<Self, CdmError> {
         let port = options.native_port;
+        if let Some(name) = options.container_name.as_deref() {
+            remove_named_container(name);
+        }
         let image = GenericImage::new(engine.flavour.image_name(), engine.tag())
             // Either stream: Cassandra logs its line to stdout, ScyllaDB to stderr. Waiting on
             // stdout alone made every ScyllaDB start run out the full startup timeout.
@@ -604,10 +687,24 @@ impl ClusterFixture {
             engine: engine.clone(),
             native_port: port,
             host_port,
-            container,
+            container: Some(container),
         };
         fixture.await_cql(options.readiness_timeout).await?;
         Ok(fixture)
+    }
+
+    /// The running container. Only `Drop` ever empties the slot, so the error is unreachable from
+    /// safe code; it exists so that no fixture method has a panicking path (`ERR-004`).
+    fn container(&self) -> Result<&ContainerAsync<GenericImage>, CdmError> {
+        self.container.as_ref().ok_or_else(|| {
+            CdmError::new(
+                ErrorKind::Internal,
+                format!(
+                    "the {} fixture's container has already been released",
+                    self.engine
+                ),
+            )
+        })
     }
 
     /// Polls the CQL port until it answers a native-protocol `OPTIONS` frame.
@@ -699,7 +796,7 @@ impl ClusterFixture {
         // Both images ship `cqlsh`; ScyllaDB's is a compatible reimplementation.
         let client = "cqlsh";
         let mut result = self
-            .container
+            .container()?
             .exec(ExecCommand::new([
                 client,
                 "-e",
@@ -759,9 +856,13 @@ impl ClusterFixture {
         use std::fmt::Write as _;
 
         let mut out = String::new();
+        let container = match self.container() {
+            Ok(container) => container,
+            Err(e) => return format!("--- {} logs unavailable: {e} ---\n", self.engine),
+        };
         for (stream, bytes) in [
-            ("stdout", self.container.stdout_to_vec().await),
-            ("stderr", self.container.stderr_to_vec().await),
+            ("stdout", container.stdout_to_vec().await),
+            ("stderr", container.stderr_to_vec().await),
         ] {
             // Writing into a String cannot fail.
             let _ = writeln!(out, "--- {} {stream} (last {lines} lines) ---", self.engine);
@@ -1183,6 +1284,55 @@ mod tests {
             FixtureOptions::default().with_heap_mib(None).heap_mib(),
             None
         );
+    }
+
+    /// Stands in for `testcontainers`' `ContainerAsync`, whose `Drop` calls `Handle::current()`
+    /// and so panics outside a runtime.
+    struct NeedsARuntimeToDrop(std::sync::Arc<std::sync::atomic::AtomicBool>);
+
+    impl Drop for NeedsARuntimeToDrop {
+        fn drop(&mut self) {
+            let _handle = tokio::runtime::Handle::current();
+            self.0.store(true, std::sync::atomic::Ordering::SeqCst);
+        }
+    }
+
+    #[test]
+    fn tst_102_a_value_that_needs_a_runtime_to_drop_is_dropped_safely_outside_one() {
+        let dropped = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+        assert!(tokio::runtime::Handle::try_current().is_err());
+        drop_inside_a_runtime(NeedsARuntimeToDrop(dropped.clone()), "the stand-in");
+        assert!(dropped.load(std::sync::atomic::Ordering::SeqCst));
+    }
+
+    #[test]
+    fn tst_102_a_failed_setup_unwinds_instead_of_aborting_the_test_binary() {
+        // The SIT abort, in miniature: setup panics while holding a value whose `Drop` needs a
+        // runtime, on a thread with none. Without `drop_inside_a_runtime` the second panic
+        // aborts the process, and this test — and every test after it — never reports.
+        struct Guard(Option<NeedsARuntimeToDrop>);
+        impl Drop for Guard {
+            fn drop(&mut self) {
+                if let Some(inner) = self.0.take() {
+                    drop_inside_a_runtime(inner, "the stand-in");
+                }
+            }
+        }
+        let dropped = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+        let flag = dropped.clone();
+        let unwound = std::panic::catch_unwind(move || {
+            let _held = Guard(Some(NeedsARuntimeToDrop(flag)));
+            panic!("the origin and target keyspaces must be creatable");
+        });
+        assert!(unwound.is_err(), "the setup panic must surface as a panic");
+        assert!(dropped.load(std::sync::atomic::Ordering::SeqCst));
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn tst_102_a_value_dropped_inside_a_runtime_is_dropped_in_place() {
+        let dropped = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+        drop_inside_a_runtime(NeedsARuntimeToDrop(dropped.clone()), "the stand-in");
+        assert!(dropped.load(std::sync::atomic::Ordering::SeqCst));
     }
 
     #[tokio::test]

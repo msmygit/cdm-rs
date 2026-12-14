@@ -91,8 +91,9 @@ pub mod session;
 pub mod sit;
 
 pub use containers::{
-    engines_under_test, Capabilities, ClusterFixture, Engine, FixtureOptions, Flavour,
-    OriginTarget, CASSANDRA_VERSIONS, DEFAULT_NATIVE_PORT, ENGINES_ENV, SCYLLA_VERSIONS,
+    engines_under_test, remove_named_container, Capabilities, ClusterFixture, Engine,
+    FixtureOptions, Flavour, OriginTarget, CASSANDRA_VERSIONS, DEFAULT_NATIVE_PORT, ENGINES_ENV,
+    SCYLLA_VERSIONS,
 };
 pub use counters::{counts, parse_final_block, parse_metrics_string, CounterExpectation};
 pub use data::{quote, DataGen, DataGenOptions, GeneratedRow};
