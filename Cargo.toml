@@ -5,7 +5,7 @@ members = ["crates/*", "xtask"]
 [workspace.package]
 version = "0.1.0"
 edition = "2021"
-rust-version = "1.88"                                           # scylla 1.7 and time 0.3.55 require 1.88
+rust-version = "1.94"                                           # scylla 1.10 requires 1.94
 license = "Apache-2.0"
 repository = "https://github.com/msmygit/cdm-rs"
 homepage = "https://github.com/msmygit/cdm-rs"
@@ -36,7 +36,9 @@ cdm-ui = { path = "crates/cdm-ui", version = "0.1.0" }
 cdm-testkit = { path = "crates/cdm-testkit", version = "0.1.0" }
 
 # --- CQL driver (CON-000, ADR-0002) -----------------------------------------
-scylla = { version = "1", features = [
+# Floor 1.10: `cdm_cql::ring` uses `ClusterState::try_get_token_endpoints`, new in 1.10. It is
+# also what sets the workspace `rust-version`: scylla 1.10 declares 1.94.
+scylla = { version = "1.10", features = [
     "rustls-023",
     "chrono-04",
     "num-bigint-04",
@@ -82,8 +84,11 @@ reqwest = { version = "0.12", default-features = false, features = ["json", "rus
 rust-embed = "8"
 
 # --- crypto / TLS -----------------------------------------------------------
-# The floor is 0.23.45, not 0.23, because of RUSTSEC-2026-0285: 0.23.43 and earlier accept TLS 1.3
-# handshake messages across encryption level boundaries.
+# The floor is 0.23.49, not 0.23. It was first raised to 0.23.45 for RUSTSEC-2026-0285 (0.23.43 and
+# earlier accept TLS 1.3 handshake messages across encryption level boundaries); 0.23.45 is in turn
+# hit by RUSTSEC-2026-0346 to -0349. 0.23.49 is also the release `tls::ciphers::ring_provider`
+# is written against: it acknowledges the 0.23.48 deprecation of `ring::default_provider` with
+# `#[expect(deprecated)]`, which would itself fail to compile on a pre-0.23.48 lockfile.
 #
 # A patch floor is unusual here — most entries in this catalog deliberately name only a major
 # version and let the lockfile pin the rest — so it is worth saying what it buys, because it is not
@@ -101,7 +106,7 @@ rust-embed = "8"
 # Raising a patch floor does not change caret semantics: this still resolves any 0.23.x at or above
 # the fixed release. Follow the same rule as `rusqlite` and `zip` below — pin tighter than a major
 # version only when a looser requirement would resolve to something actually wrong, and say why.
-rustls = { version = "0.23.45", default-features = false, features = ["ring", "std"] }
+rustls = { version = "0.23.49", default-features = false, features = ["ring", "std"] }
 tokio-rustls = { version = "0.26", default-features = false, features = ["ring", "tls12"] }
 webpki-roots = "1.0"
 zeroize = { version = "1", features = ["derive"] }
@@ -124,8 +129,7 @@ clap_complete = "4"
 # ratatui's, and two copies of crossterm would mean two independent notions of whether the terminal
 # is in raw mode — which is exactly the bug that leaves an operator's shell unusable after a crash.
 #
-# `NFR-005`: ratatui 0.30 declares `rust-version = "1.88"`, the workspace MSRV exactly. Raising
-# neither is possible without raising both.
+# `NFR-005`: ratatui 0.30 declares `rust-version = "1.88"`, below the workspace MSRV (1.94).
 ratatui = { version = "0.30", default-features = false, features = [
     "crossterm_0_29",
     "layout-cache",
@@ -151,7 +155,7 @@ regex = "1"
 # writer use. `deflate-flate2-zlib-rs` is the backend zip's own `deflate` feature picks: pure Rust,
 # so the decoder on that path needs no C toolchain and no system zlib.
 #
-# `NFR-005`: zip 8 declares `rust-version = "1.88"`, the workspace MSRV exactly.
+# `NFR-005`: zip 8 declares `rust-version = "1.88"`, below the workspace MSRV (1.94).
 zip = { version = "8.6", default-features = false, features = ["deflate-flate2-zlib-rs"] }
 
 # --- embedded storage (TRK-036) ---------------------------------------------
@@ -160,13 +164,11 @@ zip = { version = "8.6", default-features = false, features = ["deflate-flate2-z
 # one version, identical behaviour on Linux, macOS and Windows, and no system package to install
 # before `cargo build` works. The C is built by `cc`, which every CI target already has.
 #
-# Held at 0.37 by NFR-005, not by preference. rusqlite 0.38+ resolves libsqlite3-sys 0.38, whose
-# build script uses `cfg_select!` — stable only since Rust 1.91, where our declared MSRV is 1.88.
-# Being a *build script*, nothing in our own code can work around it, and cargo cannot predict it
-# either: libsqlite3-sys declares no `rust-version`, so version selection never sees the
-# constraint and the first sign of trouble is a hard compile error in CI's MSRV job.
-#
-# Raise this only together with `rust-version` in this file, and only in a minor release.
+# `NFR-005`: watch the MSRV when raising this. libsqlite3-sys 0.38's build script uses
+# `cfg_select!`, stable only since Rust 1.91, yet declares no `rust-version`, so cargo's version
+# selection never sees the constraint and the first sign of trouble is a hard compile error in CI's
+# MSRV job. Newer rusqlite releases do declare one (0.41 says 1.89); with the MSRV at 1.94 neither
+# blocks a bump, but check both before the next raise.
 rusqlite = { version = "0.40", features = ["bundled"] }
 
 # --- utilities --------------------------------------------------------------

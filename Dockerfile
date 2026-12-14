@@ -1,7 +1,7 @@
 # Distroless, non-root, binary only (OPS-022).
 # Contrast with the Java image, which ships a JVM, Spark, Maven and dsbulk.
 
-# Must be at least the workspace `rust-version` (`NFR-005`, currently 1.88) or cargo refuses to
+# Must be at least the workspace `rust-version` (`NFR-005`, currently 1.94) or cargo refuses to
 # build at all. This was pinned at 1.85 — below the MSRV — and nothing caught it: the only place
 # this image is built is `release.yml`, which runs on tags, so the first release would have been
 # the discovery. Raise this whenever `rust-version` in Cargo.toml rises.

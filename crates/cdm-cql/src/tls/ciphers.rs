@@ -115,9 +115,24 @@ pub fn resolve(
     Ok(Some(resolved))
 }
 
+/// The unrestricted *ring* crypto provider: the one place cdm-cql constructs it.
+///
+/// rustls 0.23.48 deprecated `ring::default_provider` because *ring* has no post-quantum key
+/// exchange; rustls steers towards `aws-lc-rs`. Switching backends changes the build (aws-lc-sys
+/// needs a C toolchain and, on some targets, CMake) and the licence set `cargo deny` must accept,
+/// so it is a deliberate decision of its own, not a side effect of a dependency bump. Until it is
+/// made, every caller goes through here and the deprecation is acknowledged exactly once.
+#[expect(
+    deprecated,
+    reason = "ring has no post-quantum kx; moving to aws-lc-rs is a separate decision"
+)]
+pub(crate) fn ring_provider() -> CryptoProvider {
+    ring::default_provider()
+}
+
 /// A rustls crypto provider restricted to the requested cipher suites (`CON-007`).
 pub fn provider_for(side: Side, requested: &[String]) -> Result<CryptoProvider, CdmError> {
-    let mut provider = ring::default_provider();
+    let mut provider = ring_provider();
     if let Some(suites) = resolve(side, requested)? {
         provider.cipher_suites = suites;
     }
