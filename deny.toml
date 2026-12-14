@@ -6,7 +6,22 @@ all-features = true
 [advisories]
 version = 2
 yanked = "deny"
-ignore = []
+# Every entry is an *unmaintained* notice, not a vulnerability: none has a fixed release to move to,
+# and each exit is a migration of its own rather than a version bump. They are listed so `cargo
+# deny` gates on anything *new*; each line names who pulls the crate in and what the way out is.
+# Review these whenever the dependency they name changes, and drop an entry the day its exit lands.
+ignore = [
+    # chrono family (chronotope/chrono#1768). chrono is the workspace date/time type and the one
+    # scylla's `chrono-04` feature maps CQL timestamps to; leaving it means moving to `jiff` or
+    # `time` across cdm-core, cdm-codec, cdm-config, cdm-cql and cdm-cli together.
+    { id = "RUSTSEC-2026-0543", reason = "chrono: workspace date/time type; migration to jiff/time is its own change" },
+    { id = "RUSTSEC-2026-0555", reason = "chrono-tz: cdm-codec/cdm-config time zones; goes with the chrono migration" },
+    { id = "RUSTSEC-2026-0542", reason = "humantime via humantime-serde (config durations); goes with the chrono migration" },
+    # serde_yaml 0.9 is itself deprecated; the exit is a maintained YAML crate for the config loader.
+    { id = "RUSTSEC-2024-0449", reason = "unsafe-libyaml via serde_yaml (config loader); needs a YAML crate swap" },
+    # Dev/test only: never in a shipped binary. Clears when testcontainers moves off it.
+    { id = "RUSTSEC-2026-0440", reason = "astral-tokio-tar via testcontainers, dev-dependency only" },
+]
 
 [licenses]
 version = 2

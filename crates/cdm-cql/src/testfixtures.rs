@@ -288,7 +288,7 @@ pub(crate) mod astra {
             let mut cursor = std::io::Cursor::new(Vec::new());
             {
                 let mut writer = zip::ZipWriter::new(&mut cursor);
-                let options: zip::write::FileOptions<'_, ()> = zip::write::FileOptions::default();
+                let options = zip::write::SimpleFileOptions::default();
                 for (name, contents) in &self.members {
                     writer
                         .start_file(format!("{}{name}", self.prefix), options)
