@@ -908,7 +908,7 @@ mod tests {
     #[test]
     fn fea_010_a_run_that_configures_no_constant_writes_none() {
         let options = mapping_options(&config(&[TABLE]), &target_facts()).unwrap();
-        assert!(options.constants.is_empty());
+        assert_eq!(options.constants.len(), 0);
         assert!(options.explode_map.is_none());
         assert!(options.extract_json.is_none());
     }
@@ -1038,7 +1038,7 @@ mod tests {
         // correction is stamped by the server — and `FEA-046` omits the clause rather than binding
         // a synthetic value.
         let plan = writetime_ttl(&config(TTL_CONFIG), &ttl_origin_facts(), true).unwrap();
-        assert!(plan.projection().is_empty());
+        assert_eq!(plan.projection().len(), 0);
         let clause = using_clause(&plan);
         assert!(!clause.ttl && !clause.timestamp);
     }

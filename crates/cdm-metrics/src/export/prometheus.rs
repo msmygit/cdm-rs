@@ -691,7 +691,7 @@ mod tests {
         let exporter = PrometheusExporter::new(labels, Arc::new(Instruments::new(start)), None);
         assert_eq!(exporter.name(), "prometheus");
         assert_eq!(exporter.provider(), "cdm-metrics");
-        assert!(exporter.text().is_empty(), "nothing until the first export");
+        assert_eq!(exporter.text().len(), 0, "nothing until the first export");
 
         let counters = JobCounters::new(JobKind::Guardrail);
         counters.increment_by(counters.counter(CounterKind::Large).unwrap(), 3);

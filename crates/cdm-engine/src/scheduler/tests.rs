@@ -423,7 +423,7 @@ async fn eng_001_every_range_is_processed_exactly_once_across_many_workers() {
     assert_eq!(report.outcomes().len(), plan.len());
     assert_eq!(report.ranges_passed(), plan.len());
     assert_eq!(report.status(), RunStatus::Ended);
-    assert!(report.unclaimed_ranges().is_empty());
+    assert_eq!(report.unclaimed_ranges().len(), 0);
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
@@ -928,7 +928,7 @@ async fn eng_009_the_error_limit_aborts_the_run_and_drains_in_flight_work() {
         report.outcomes().len() < plan.len(),
         "the run must stop before its plan is exhausted"
     );
-    assert!(!report.unclaimed_ranges().is_empty());
+    assert_ne!(report.unclaimed_ranges().len(), 0);
 
     // Draining cleanly means every range that was claimed also finished and was accounted for:
     // nothing is abandoned, and no outcome is missing.
@@ -1508,7 +1508,7 @@ async fn eng_010_a_real_sigint_stops_a_run_that_owns_the_process_signals() {
         report.outcomes().len() < plan.len(),
         "the run must stop claiming when the signal lands"
     );
-    assert!(!report.unclaimed_ranges().is_empty());
+    assert_ne!(report.unclaimed_ranges().len(), 0);
 }
 
 #[cfg(unix)]
@@ -1797,7 +1797,7 @@ async fn eng_014_an_operator_stop_aborts_the_run_and_leaves_the_rest_for_a_resum
     assert_eq!(report.ranges_abandoned(), 0);
     assert_eq!(report.ranges_failed(), 0);
     assert_eq!(report.ranges_passed(), report.outcomes().len());
-    assert!(!report.unclaimed_ranges().is_empty());
+    assert_ne!(report.unclaimed_ranges().len(), 0);
 }
 
 #[tokio::test]
@@ -1864,7 +1864,7 @@ async fn eng_014_stopping_a_paused_run_releases_its_workers() {
 
     assert_eq!(report.status(), RunStatus::Aborted);
     assert_eq!(report.stopped_by(), Some(StopReason::Operator));
-    assert!(!report.unclaimed_ranges().is_empty());
+    assert_ne!(report.unclaimed_ranges().len(), 0);
     assert!(!control.is_paused(), "a stop clears the pause");
 }
 
@@ -1903,7 +1903,7 @@ async fn eng_015_a_fatal_range_failure_stops_the_run_instead_of_failing_every_ra
         "a fatal error must not be re-discovered range by range: {} failed",
         report.ranges_failed()
     );
-    assert!(!report.unclaimed_ranges().is_empty());
+    assert_ne!(report.unclaimed_ranges().len(), 0);
     // SCH-009 is only useful if the operator can tell what happened, so the diagnostic survives.
     let failed = report
         .outcomes()

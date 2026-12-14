@@ -240,12 +240,14 @@ fn tst_010_the_generator_skips_exactly_the_secret_properties() {
         .filter(|meta| !meta.secret && candidates(&meta.kind).is_empty())
         .map(|meta| meta.canonical.as_str())
         .collect();
-    assert!(
-        skipped.is_empty(),
+    assert_eq!(
+        skipped.len(),
+        0,
         "these non-secret properties have no generated values: {skipped:?}"
     );
-    assert!(
-        !assignable().is_empty(),
+    assert_ne!(
+        assignable().len(),
+        0,
         "the generator must have something to draw from"
     );
     assert!(

@@ -145,6 +145,6 @@ mod tests {
 
     #[test]
     fn version_is_populated() {
-        assert!(!VERSION.is_empty());
+        assert_ne!(VERSION.len(), 0);
     }
 }

@@ -191,7 +191,7 @@ mod tests {
 
     #[test]
     fn con_007_the_supported_set_is_not_empty() {
-        assert!(!supported_names().is_empty());
+        assert_ne!(supported_names().len(), 0);
         assert!(supported_names().iter().any(|n| n.starts_with("TLS13_")));
     }
 }

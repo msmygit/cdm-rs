@@ -519,7 +519,7 @@ mod tests {
     fn cfg_023_an_unset_target_table_is_resolved_to_the_origin_table() {
         let config = valid();
         // `ks.src` is both sides; every check passes without a target table being configured.
-        assert!(rules(&config, &schema()).is_empty());
+        assert_eq!(rules(&config, &schema()).len(), 0);
     }
 
     #[test]
@@ -534,7 +534,7 @@ mod tests {
         );
 
         config.schema.origin.column.skip = vec!["data".to_owned()];
-        assert!(rules(&config, &schema()).is_empty());
+        assert_eq!(rules(&config, &schema()).len(), 0);
     }
 
     #[test]
@@ -548,7 +548,7 @@ mod tests {
         assert_eq!(rules(&config, &schema()), ["CFG-038"]);
 
         config.schema.origin.column.rename = vec!["data:const_a".to_owned()];
-        assert!(rules(&config, &schema()).is_empty());
+        assert_eq!(rules(&config, &schema()).len(), 0);
     }
 
     #[test]
@@ -600,7 +600,7 @@ mod tests {
         assert_eq!(rules(&config, &schema), ["CFG-031"]);
 
         config.feature.explode_map.origin_column = Some("m".to_owned());
-        assert!(rules(&config, &schema).is_empty());
+        assert_eq!(rules(&config, &schema).len(), 0);
 
         config.feature.explode_map.target_key_column = Some("nosuch".to_owned());
         assert_eq!(rules(&config, &schema), ["CFG-031"]);

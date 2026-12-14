@@ -257,7 +257,7 @@ mod tests {
                        "contact_points":[],"sni_proxy_address":"p:1","extra":true}}"#;
         let response = MetadataResponse::parse(Side::Origin, json.as_bytes()).unwrap();
         assert_eq!(response.version, Some(2));
-        assert!(response.host_ids().is_empty());
+        assert_eq!(response.host_ids().len(), 0);
     }
 
     #[test]

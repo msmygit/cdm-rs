@@ -561,7 +561,7 @@ mod tests {
         let recorded = snapshot.origin.recorded_latencies();
         assert_eq!(recorded.len(), 1);
         assert_eq!(recorded[0].0, Operation::RangeRead);
-        assert!(snapshot.target.recorded_latencies().is_empty());
+        assert_eq!(snapshot.target.recorded_latencies().len(), 0);
         assert!(snapshot.origin.latency_for(Operation::Batch).is_empty());
     }
 

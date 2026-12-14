@@ -675,7 +675,7 @@ mod tests {
         assert_eq!(store.name(), "sqlite");
         assert_eq!(store.provider(), "cdm-track");
         assert_eq!(store.run(RunId::from_raw(1)).await.unwrap(), None);
-        assert!(store.ranges(RunId::from_raw(1)).await.unwrap().is_empty());
+        assert_eq!(store.ranges(RunId::from_raw(1)).await.unwrap().len(), 0);
         assert_eq!(
             store.latest_run(&table(), JobKind::Migrate).await.unwrap(),
             None
@@ -879,11 +879,14 @@ mod tests {
             .map(|run| run.run_id.as_i64())
             .collect();
         assert_eq!(ids, vec![30, 20, 10]);
-        assert!(store
-            .runs(&table(), Some(JobKind::Validate))
-            .await
-            .unwrap()
-            .is_empty());
+        assert_eq!(
+            store
+                .runs(&table(), Some(JobKind::Validate))
+                .await
+                .unwrap()
+                .len(),
+            0
+        );
     }
 
     #[tokio::test]

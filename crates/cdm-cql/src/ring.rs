@@ -324,6 +324,6 @@ mod tests {
 
     #[test]
     fn tok_008_a_cluster_that_reports_no_tokens_describes_no_ring() {
-        assert!(ring_boundaries(&[], range(0, 100)).is_empty());
+        assert_eq!(ring_boundaries(&[], range(0, 100)).len(), 0);
     }
 }

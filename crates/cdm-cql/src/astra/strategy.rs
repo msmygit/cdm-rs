@@ -488,7 +488,7 @@ mod tests {
         assert_eq!(resolved.contact_point_string(), "cql.example.invalid:29042");
         // config.json's localDC is used when the metadata service was not called.
         assert_eq!(resolved.local_dc.as_deref(), Some("us-east1"));
-        assert!(resolved.host_ids.is_empty());
+        assert_eq!(resolved.host_ids.len(), 0);
         assert!(resolved.sni_proxy_address.is_none());
         // Asking for single_endpoint explicitly is not a driver limitation.
         assert!(resolved.sni_unavailable_reason.is_none());
@@ -568,7 +568,7 @@ mod tests {
         // A map would have to be rebuilt when a node appears; the translator does not.
         let proxy = SocketAddr::new(IpAddr::V4(Ipv4Addr::new(34, 1, 2, 3)), 29042);
         let translator = ProxyAddressTranslator::new(proxy);
-        assert!(translator.as_map(&[]).is_empty());
+        assert_eq!(translator.as_map(&[]).len(), 0);
         assert_eq!(translator.proxy(), proxy);
     }
 }

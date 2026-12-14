@@ -294,7 +294,7 @@ mod tests {
         let source: &Row = &row;
         let current = origin_row(vec![None, None, Some(9)]);
         let current: &Row = &current;
-        assert!(plan.deltas(&source, Some(&current)).unwrap().is_empty());
+        assert_eq!(plan.deltas(&source, Some(&current)).unwrap().len(), 0);
     }
 
     #[test]

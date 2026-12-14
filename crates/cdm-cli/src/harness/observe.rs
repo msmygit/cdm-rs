@@ -349,7 +349,7 @@ mod tests {
             .and(Some(Arc::clone(&tracking) as Arc<dyn RangeObserver>))
             .and(Some(Arc::clone(&display) as Arc<dyn RangeObserver>));
         assert_eq!(observers.len(), 2);
-        assert!(!observers.is_empty());
+        assert_ne!(observers.len(), 0);
 
         let fanned = observers.into_observer();
         fanned.on_range_started(RunId::from_raw(1), range(0, 9));
@@ -375,9 +375,9 @@ mod tests {
         // The two paths that existed before composition must be exactly what they were: a silent
         // untracked run hands over the `NoopObserver`, and a run with a single watcher hands that
         // watcher over directly rather than wrapping it.
-        assert!(Observers::new().is_empty());
         assert_eq!(Observers::new().len(), 0);
-        assert!(Observers::new().and(None).is_empty());
+        assert_eq!(Observers::new().len(), 0);
+        assert_eq!(Observers::new().and(None).len(), 0);
 
         let log = Arc::new(Mutex::new(Vec::new()));
         let only = Recorder::new("only", &log);

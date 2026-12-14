@@ -626,7 +626,7 @@ mod tests {
         let mut generator = DataGen::new(Seed::new(1));
         for cql_type in SchemaGen::supported_types(&address, Capabilities::maximal()) {
             let literal = generator.literal(&cql_type).unwrap();
-            assert!(!literal.is_empty(), "{cql_type} generated nothing");
+            assert_ne!(literal.len(), 0, "{cql_type} generated nothing");
         }
         // Counter is excluded from the all-types table but still has a literal: the delta an
         // UPDATE adds.

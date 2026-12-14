@@ -202,8 +202,9 @@ async fn con_020_a_real_astra_database_is_reachable_end_to_end() {
         },
         "a database id with no bundle path must resolve to the download path"
     );
-    assert!(
-        !session.local_datacenter().is_empty(),
+    assert_ne!(
+        session.local_datacenter().len(),
+        0,
         "CON-024: the local datacenter comes from the bundle, not from a guess"
     );
 
@@ -211,8 +212,9 @@ async fn con_020_a_real_astra_database_is_reachable_end_to_end() {
     // string nor a Scylla one. Vectors are supported on current Astra; asserting the probe
     // *answered* rather than what it answered keeps this from breaking on an Astra upgrade.
     let capabilities = session.capabilities();
-    assert!(
-        !capabilities.release_version.is_empty(),
+    assert_ne!(
+        capabilities.release_version.len(),
+        0,
         "CON-029: the probe must report a release version"
     );
 

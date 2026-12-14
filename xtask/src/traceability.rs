@@ -244,7 +244,7 @@ mod tests {
     #[test]
     fn ops_011_unknown_domains_are_rejected_by_the_grammar() {
         // `MIGR` is not a domain; a typo like this must not be silently accepted.
-        assert!(declared_ids("**MIGR-001 [P]** — a").unwrap().is_empty());
+        assert_eq!(declared_ids("**MIGR-001 [P]** — a").unwrap().len(), 0);
     }
 
     #[test]
@@ -259,7 +259,7 @@ mod tests {
     #[test]
     fn ops_011_balanced_rows_are_accepted() {
         let matrix = "| `MIG-030` | uses `SET c = c + ?` on the target | `cdm-engine` | x | #22 |";
-        assert!(unbalanced_code_spans(matrix).is_empty());
+        assert_eq!(unbalanced_code_spans(matrix).len(), 0);
     }
 
     #[test]

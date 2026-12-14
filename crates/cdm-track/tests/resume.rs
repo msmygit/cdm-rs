@@ -774,10 +774,10 @@ async fn tst_041_a_completed_run_plans_no_work_and_is_not_a_fallback() {
     assert!(!cdm_track::resume::is_resumable(&interrupted.run));
 
     let resume = interrupted.resume(RerunPolicy::idempotent(), 1, RunId::from_raw(2));
-    assert!(resume.ranges().is_empty());
+    assert_eq!(resume.ranges().len(), 0);
     assert!(!resume.is_fallback());
     assert_eq!(resume.considered(), 6);
-    assert!(resume.quarantined().is_empty());
+    assert_eq!(resume.quarantined().len(), 0);
 }
 
 #[tokio::test]
@@ -797,7 +797,7 @@ async fn tst_041_a_run_stopped_before_it_claimed_anything_resumes_the_whole_plan
         "one range finished; the other five are re-planned"
     );
     assert_eq!(interrupted.report.status(), RunStatus::Aborted);
-    assert!(!interrupted.report.unclaimed_ranges().is_empty());
+    assert_ne!(interrupted.report.unclaimed_ranges().len(), 0);
 }
 
 #[tokio::test]
@@ -814,7 +814,7 @@ async fn tst_041_an_in_flight_range_is_re_planned_rather_than_recorded_as_done()
         .filter(|record| !interrupted.finished().contains(&record.range))
         .map(|record| record.status)
         .collect();
-    assert!(!pending.is_empty());
+    assert_ne!(pending.len(), 0);
     for status in pending {
         assert!(
             status.is_pending(),

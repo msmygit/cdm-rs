@@ -419,7 +419,7 @@ mod tests {
             .unwrap();
         let registry = CodecRegistry::from_registry(&core).unwrap();
         assert_eq!(registry.len(), 1);
-        assert!(!registry.is_empty());
+        assert_ne!(registry.len(), 0);
         assert_eq!(
             registry.descriptions(),
             vec![CodecDescription {
@@ -440,7 +440,7 @@ mod tests {
     #[test]
     fn cdc_030_an_empty_registry_resolves_nothing() {
         let registry = CodecRegistry::default();
-        assert!(registry.is_empty());
+        assert_eq!(registry.len(), 0);
         assert!(registry
             .converter(&CqlTypeInfo::Int, &CqlTypeInfo::Text)
             .is_none());

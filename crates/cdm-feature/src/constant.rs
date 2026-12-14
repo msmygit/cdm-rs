@@ -427,7 +427,7 @@ mod tests {
         assert_eq!(feature.literal("tenant"), Some("'acme'"));
         assert_eq!(feature.literal("n"), Some("1234"));
         assert_eq!(feature.literal("absent"), None);
-        assert!(feature.validate(&schema().target).is_empty());
+        assert_eq!(feature.validate(&schema().target).len(), 0);
     }
 
     #[test]
@@ -441,8 +441,8 @@ mod tests {
 
         let off = ConstantColumns::load(&EffectiveConfig::new()).unwrap();
         assert!(!off.is_enabled());
-        assert!(off.validate(&schema().target).is_empty());
-        assert!(off.resolve(&schema().target).unwrap().is_empty());
+        assert_eq!(off.validate(&schema().target).len(), 0);
+        assert_eq!(off.resolve(&schema().target).unwrap().len(), 0);
     }
 
     #[test]
@@ -597,6 +597,9 @@ mod tests {
             table_view(TableRef::new("ks", "src"), &[("id", "int")]),
             table_view(TableRef::new("ks", "dst"), &[("tenant", "text")]),
         );
-        assert!(FeaturePlugin::validate(&feature, &EffectiveConfig::new(), &pair).is_empty());
+        assert_eq!(
+            FeaturePlugin::validate(&feature, &EffectiveConfig::new(), &pair).len(),
+            0
+        );
     }
 }

@@ -610,7 +610,7 @@ mod tests {
             table.drop_table_statement(),
             "DROP TABLE IF EXISTS cdm_test.simple"
         );
-        assert!(table.create_type_statements().is_empty());
+        assert_eq!(table.create_type_statements().len(), 0);
         assert_eq!(table.create_statements().len(), 1);
         assert!(!table.is_counter_table());
     }

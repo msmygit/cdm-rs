@@ -422,7 +422,7 @@ mod tests {
             9,
             "one plugin in each of the nine categories"
         );
-        assert!(!registry.is_empty());
+        assert_ne!(registry.len(), 0);
         assert!(registry.codec("everything").is_some());
         assert!(registry.feature("everything").is_some());
         assert!(registry.filter("everything").is_some());
@@ -438,9 +438,9 @@ mod tests {
     #[test]
     fn plg_010_an_empty_registry_is_valid() {
         let registry = Registry::builder().build().unwrap();
-        assert!(registry.is_empty());
+        assert_eq!(registry.len(), 0);
         assert_eq!(registry.codecs().len(), 0);
-        assert!(registry.config_schemas().is_empty());
+        assert_eq!(registry.config_schemas().len(), 0);
         assert_eq!(Registry::default().len(), 0);
     }
 
@@ -523,7 +523,7 @@ mod tests {
             .register_filter(Arc::new(Silent))
             .build()
             .unwrap();
-        assert!(registry.config_schemas().is_empty());
+        assert_eq!(registry.config_schemas().len(), 0);
     }
 
     #[test]
@@ -579,7 +579,7 @@ mod tests {
             TableView::new(TableRef::new("ks", "a"), Vec::new()),
             TableView::new(TableRef::new("ks", "b"), Vec::new()),
         );
-        assert!(feature.validate(&config, &schema).is_empty());
+        assert_eq!(feature.validate(&config, &schema).len(), 0);
 
         // The default `transform` passes the record through, and the default `compare_hook`
         // declines to participate.
@@ -594,8 +594,8 @@ mod tests {
         let mut binding = BindingBuilder::new();
         feature.extend_origin_projection(&mut projection);
         feature.extend_target_binding(&mut binding);
-        assert!(projection.expressions().is_empty());
-        assert!(binding.bindings().is_empty());
+        assert_eq!(projection.expressions().len(), 0);
+        assert_eq!(binding.bindings().len(), 0);
     }
 
     #[test]
@@ -680,7 +680,7 @@ mod tests {
         block_on(store.update_run(run.run_id, RunStatus::Started, None)).unwrap();
         block_on(store.update_range(run.run_id, &range)).unwrap();
         assert!(block_on(store.run(run.run_id)).unwrap().is_none());
-        assert!(block_on(store.ranges(run.run_id)).unwrap().is_empty());
+        assert_eq!(block_on(store.ranges(run.run_id)).unwrap().len(), 0);
         assert!(block_on(store.latest_run(&run.table, JobKind::Migrate))
             .unwrap()
             .is_none());

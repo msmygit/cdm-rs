@@ -695,7 +695,7 @@ mod tests {
 
         assert_eq!(plan.token_ranges(), ranges);
         assert_eq!(plan.len(), 3);
-        assert!(!plan.is_empty());
+        assert_ne!(plan.len(), 0);
         assert_eq!(plan.run_id(), RunId::from_raw(11));
         assert_eq!(plan.resumed_from(), Some(RunId::from_raw(10)));
         assert_eq!(plan.partitioner(), Partitioner::Murmur3);
@@ -799,7 +799,7 @@ mod tests {
             .unwrap();
 
         assert_eq!(plan.len(), 16);
-        assert!(!plan.is_empty());
+        assert_ne!(plan.len(), 0);
         assert_eq!(plan.bounds(), TokenRange::MURMUR3_FULL);
         assert_eq!(plan.strategy(), PlanStrategy::Fixed);
         assert_eq!(plan.run_id(), RunId::from_raw(7));
@@ -1118,9 +1118,12 @@ mod tests {
             subdivide_for_rerun(&pending, 0, RunId::from_raw(1)).unwrap(),
             pending
         );
-        assert!(subdivide_for_rerun(&[], 8, RunId::from_raw(1))
-            .unwrap()
-            .is_empty());
+        assert_eq!(
+            subdivide_for_rerun(&[], 8, RunId::from_raw(1))
+                .unwrap()
+                .len(),
+            0
+        );
     }
 
     #[test]

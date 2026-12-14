@@ -1122,8 +1122,9 @@ mod tests {
                 offenders.push(path.display().to_string());
             }
         }
-        assert!(
-            offenders.is_empty(),
+        assert_eq!(
+            offenders.len(),
+            0,
             "set_null is reachable from {offenders:?}"
         );
     }
@@ -1736,7 +1737,7 @@ mod tests {
         let select = TargetSelectByPk::new(&mapping).unwrap();
         let binding = binder.key_binding(&select).unwrap();
         assert_eq!(binding.len(), 2);
-        assert!(!binding.is_empty());
+        assert_ne!(binding.len(), 0);
 
         let source = row(vec![
             Some(7i32.to_be_bytes().to_vec()),
@@ -1909,7 +1910,7 @@ mod tests {
         let write = bound.values();
         assert!(!SerializeRow::is_empty(write));
         assert_eq!(write.len(), 4);
-        assert!(!write.is_empty());
+        assert_ne!(write.len(), 0);
 
         // The wire form: a four-byte value, then three `-2` (unset) markers.
         let mut buffer = Vec::new();

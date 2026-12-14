@@ -190,8 +190,9 @@ fn cfg_100_every_specified_property_exists_with_its_canonical_name() {
             ));
         }
     }
-    assert!(
-        missing.is_empty(),
+    assert_eq!(
+        missing.len(),
+        0,
         "{} property/properties in SPEC §3.5 are not implemented:\n  {}",
         missing.len(),
         missing.join("\n  ")
@@ -215,8 +216,9 @@ fn cfg_110_every_specified_legacy_alias_is_accepted_and_maps_correctly() {
             Some(_) => {}
         }
     }
-    assert!(
-        problems.is_empty(),
+    assert_eq!(
+        problems.len(),
+        0,
         "{} legacy alias problem(s):\n  {}",
         problems.len(),
         problems.join("\n  ")
@@ -241,8 +243,9 @@ fn cfg_200_the_registry_contains_nothing_the_specification_does_not_list() {
         .filter(|canonical| !specified.contains(*canonical))
         .collect();
 
-    assert!(
-        unspecified.is_empty(),
+    assert_eq!(
+        unspecified.len(),
+        0,
         "{} property/properties are implemented but not specified in SPEC §3.5:\n  {}",
         unspecified.len(),
         unspecified.join("\n  ")
@@ -296,8 +299,9 @@ fn cfg_160_every_stated_default_matches_the_model() {
         }
     }
 
-    assert!(
-        problems.is_empty(),
+    assert_eq!(
+        problems.len(),
+        0,
         "{} default(s) disagree with SPEC §3.5:\n  {}",
         problems.len(),
         problems.join("\n  ")

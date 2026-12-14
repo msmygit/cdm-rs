@@ -460,12 +460,12 @@ mod tests {
         ]));
         assert_eq!(bare.path().as_str(), "other");
         assert_eq!(bare.target_column(), "other");
-        assert!(bare.validate(&schema()).is_empty());
+        assert_eq!(bare.validate(&schema()).len(), 0);
     }
 
     #[test]
     fn fea_030_the_origin_column_must_exist_and_hold_text() {
-        assert!(feature("city:city").validate(&schema()).is_empty());
+        assert_eq!(feature("city:city").validate(&schema()).len(), 0);
 
         let not_text = TableFacts::from_view(
             &table_view(TableRef::new("ks", "src"), &[("id", "int"), ("doc", "int")]),
@@ -484,9 +484,12 @@ mod tests {
         let half = ExtractJson::load(&config(&[("feature.extract_json.origin_column", "doc")]));
         assert!(!half.is_enabled());
         assert_eq!(half.validate(&schema()).len(), 1);
-        assert!(ExtractJson::load(&EffectiveConfig::new())
-            .validate(&schema())
-            .is_empty());
+        assert_eq!(
+            ExtractJson::load(&EffectiveConfig::new())
+                .validate(&schema())
+                .len(),
+            0
+        );
     }
 
     #[test]
@@ -637,14 +640,17 @@ mod tests {
         assert_eq!(Plugin::name(&plan), "extract-json");
         assert_eq!(Plugin::provider(&plan), PROVIDER);
         assert!(FeaturePlugin::is_enabled(&plan, &EffectiveConfig::new()));
-        assert!(FeaturePlugin::validate(
-            &plan,
-            &EffectiveConfig::new(),
-            &SchemaPair::new(
-                table_view(TableRef::new("ks", "src"), &[]),
-                table_view(TableRef::new("ks", "dst"), &[]),
+        assert_eq!(
+            FeaturePlugin::validate(
+                &plan,
+                &EffectiveConfig::new(),
+                &SchemaPair::new(
+                    table_view(TableRef::new("ks", "src"), &[]),
+                    table_view(TableRef::new("ks", "dst"), &[]),
+                )
             )
-        )
-        .is_empty());
+            .len(),
+            0
+        );
     }
 }

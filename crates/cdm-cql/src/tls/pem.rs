@@ -104,7 +104,7 @@ mod tests {
 
     #[test]
     fn con_006_garbage_is_not_mistaken_for_pem() {
-        assert!(certificates(Side::Origin, b"hello").unwrap().is_empty());
+        assert_eq!(certificates(Side::Origin, b"hello").unwrap().len(), 0);
         assert!(private_key(Side::Origin, b"hello").is_err());
     }
 }

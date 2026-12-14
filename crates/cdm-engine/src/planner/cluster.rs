@@ -149,9 +149,12 @@ mod tests {
                 .len(),
             1
         );
-        assert!(topology
-            .size_estimates(&TableRef::new("ks", "customers"))
-            .unwrap()
-            .is_empty());
+        assert_eq!(
+            topology
+                .size_estimates(&TableRef::new("ks", "customers"))
+                .unwrap()
+                .len(),
+            0
+        );
     }
 }

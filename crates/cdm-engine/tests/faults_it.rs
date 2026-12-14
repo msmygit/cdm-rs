@@ -332,8 +332,9 @@ against_a_cluster!(
         assert_eq!(report.exit_code(), 1);
         assert!(total(&report, CounterKind::Error) > 1);
 
-        assert!(
-            !report.unclaimed_ranges().is_empty(),
+        assert_ne!(
+            report.unclaimed_ranges().len(),
+            0,
             "an aborted run must leave work for a resume"
         );
         assert_eq!(
@@ -348,7 +349,7 @@ against_a_cluster!(
 /// the one case that must still run so `cargo test --workspace` proves the file compiles.
 #[test]
 fn tst_102_the_suite_declares_the_engine_it_targets() {
-    assert!(!engine().to_string().is_empty());
+    assert_ne!(engine().to_string().len(), 0);
     // A suite whose fixture constants drifted to zero would skip silently rather than fail.
     const { assert!(ROWS > 0 && NUM_PARTS > 1) };
 }

@@ -408,11 +408,11 @@ mod tests {
     fn plg_005_primary_keys_compare_and_render_structurally() {
         let key = PrimaryKey::new(vec![cell(&[1]), cell(&[2])]);
         assert_eq!(key.len(), 2);
-        assert!(!key.is_empty());
+        assert_ne!(key.len(), 0);
         assert_eq!(key.to_string(), "(0x01, 0x02)");
         assert_eq!(key, PrimaryKey::new(vec![cell(&[1]), cell(&[2])]));
         assert!(key > PrimaryKey::new(vec![cell(&[1]), cell(&[1])]));
-        assert!(PrimaryKey::default().is_empty());
+        assert_eq!(PrimaryKey::default().len(), 0);
         assert_eq!(key.values()[0], cell(&[1]));
     }
 
@@ -420,11 +420,11 @@ mod tests {
     fn plg_005_rows_are_positional() {
         let row = Row::new(vec![cell(&[1]), RawCell::NULL]);
         assert_eq!(row.len(), 2);
-        assert!(!row.is_empty());
+        assert_ne!(row.len(), 0);
         assert_eq!(row.get(1), Some(&RawCell::NULL));
         assert_eq!(row.get(2), None);
         assert_eq!(row.cells().len(), 2);
-        assert!(Row::default().is_empty());
+        assert_eq!(Row::default().len(), 0);
     }
 
     #[test]

@@ -43,7 +43,7 @@
 //! )?;
 //!
 //! let feature = ConstantColumns::load(&config)?;
-//! assert!(feature.validate(&target).is_empty());
+//! assert_eq!(feature.validate(&target).len(), 0);
 //! assert_eq!(feature.where_clause_terms(&target)?, ["tenant='acme'"]);
 //! # Ok::<(), cdm_core::CdmError>(())
 //! ```
@@ -112,7 +112,7 @@ mod tests {
 
     #[test]
     fn version_is_populated() {
-        assert!(!VERSION.is_empty());
+        assert_ne!(VERSION.len(), 0);
         assert_eq!(PROVIDER, "cdm-feature");
     }
 
@@ -152,8 +152,9 @@ mod tests {
                 }
             }
         }
-        assert!(
-            offenders.is_empty(),
+        assert_eq!(
+            offenders.len(),
+            0,
             "panicking constructs found: {offenders:?}"
         );
     }

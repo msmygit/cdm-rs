@@ -571,7 +571,7 @@ mod tests {
         let config = config(&[("feature.constant_columns.values", "")]);
         assert_eq!(raw(&config, CONSTANT_COLUMN_VALUES), None);
         assert_eq!(trimmed(&config, CONSTANT_COLUMN_VALUES), None);
-        assert!(list(&config, CONSTANT_COLUMN_NAMES).is_empty());
+        assert_eq!(list(&config, CONSTANT_COLUMN_NAMES).len(), 0);
     }
 
     #[test]

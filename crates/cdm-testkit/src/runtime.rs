@@ -352,19 +352,19 @@ mod tests {
     fn tst_102_probing_an_absent_endpoint_fails_rather_than_hanging() {
         // Port 1 on the loopback: nothing listens there, and the kernel refuses immediately.
         let reason = probe("tcp://127.0.0.1:1").unwrap_err();
-        assert!(!reason.is_empty());
+        assert_ne!(reason.len(), 0);
         // A path that cannot exist.
         let reason = probe("/nonexistent/cdm-testkit/docker.sock").unwrap_err();
-        assert!(!reason.is_empty());
+        assert_ne!(reason.len(), 0);
         // The `unix://` spelling takes the same path as a bare one.
         let reason = probe("unix:///nonexistent/cdm-testkit/docker.sock").unwrap_err();
-        assert!(!reason.is_empty());
+        assert_ne!(reason.len(), 0);
     }
 
     #[test]
     fn tst_102_an_unresolvable_authority_is_a_reason_not_a_panic() {
         let reason = probe("tcp://cdm-testkit.invalid:2375").unwrap_err();
-        assert!(!reason.is_empty(), "{reason}");
+        assert_ne!(reason.len(), 0, "{reason}");
     }
 
     #[test]
@@ -406,7 +406,7 @@ mod tests {
         // Whichever way this machine is configured, `detect` must return a usable answer and
         // never panic — that is the whole contract the skip macro rests on.
         match ContainerRuntime::detect() {
-            Ok(runtime) => assert!(!runtime.endpoint().is_empty()),
+            Ok(runtime) => assert_ne!(runtime.endpoint().len(), 0),
             Err(reason) => assert!(reason.to_string().contains("TST-102")),
         }
     }

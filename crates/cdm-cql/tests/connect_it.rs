@@ -238,7 +238,7 @@ integration!(con_013_the_capability_probe_describes_the_cluster, |fx| {
     );
     assert!(capabilities.partitioner.ends_with("Murmur3Partitioner"));
     assert_eq!(capabilities.datacenter, "datacenter1");
-    assert!(!capabilities.cql_version.is_empty());
+    assert_ne!(capabilities.cql_version.len(), 0);
     assert!(capabilities.native_protocol_version.is_none());
 
     // The version-derived rules of CON-013, checked against what the server actually accepts.

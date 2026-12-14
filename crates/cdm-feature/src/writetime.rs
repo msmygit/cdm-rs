@@ -541,7 +541,7 @@ mod tests {
         ]))
         .unwrap();
         assert!(with_collections.uses_collections());
-        assert!(with_collections.validate(&schema()).is_empty());
+        assert_eq!(with_collections.validate(&schema()).len(), 0);
 
         let absent = WritetimeTtl::load(&config(&[("schema.origin.ttl.names", "nope")])).unwrap();
         assert_eq!(
@@ -575,7 +575,7 @@ mod tests {
         ]))
         .unwrap();
         assert!(!off.is_enabled());
-        assert!(off.resolve(&origin).unwrap().projection().is_empty());
+        assert_eq!(off.resolve(&origin).unwrap().projection().len(), 0);
     }
 
     #[test]
@@ -641,7 +641,7 @@ mod tests {
         assert_eq!(findings[0].rule.as_deref(), Some("FEA-045"));
 
         let plan = feature.resolve(&counters).unwrap();
-        assert!(plan.projection().is_empty());
+        assert_eq!(plan.projection().len(), 0);
         assert!(plan.using_clause().is_empty());
 
         let disabled = WritetimeTtl::load(&config(&[
@@ -649,9 +649,12 @@ mod tests {
             ("schema.origin.writetime.automatic", "false"),
         ]))
         .unwrap();
-        assert!(disabled
-            .validate(&FeatureSchema::new(counters.clone(), counters))
-            .is_empty());
+        assert_eq!(
+            disabled
+                .validate(&FeatureSchema::new(counters.clone(), counters))
+                .len(),
+            0
+        );
     }
 
     #[test]
