@@ -35,8 +35,9 @@
 //! ```
 //!
 //! which is `cargo build -p cdm-cli --bin cdm` followed by
-//! `cargo test -p cdm-testkit --test sit_it -- --ignored --test-threads=1`. The thread count is
-//! not advice: every case shares one node and one pair of keyspaces, and two cases that both own
+//! `cargo test -p cdm-testkit --test sit_it -- --ignored --test-threads=1` with `CDM_BIN` naming
+//! the binary; without it the suite takes the nearest `cdm` above its own binary. The thread count
+//! is not advice: every case shares one node and one pair of keyspaces, and two cases that both own
 //! `origin.*` cannot run at once.
 //!
 //! Per `TST-102` these skip — they do not fail — when no container runtime is available.
@@ -131,24 +132,56 @@ fn node() -> &'static Shared {
     })
 }
 
-/// The `cdm` binary, found next to this test binary.
+/// The environment variable that names the `cdm` binary explicitly. `cargo xtask sit` sets it.
+const CDM_BIN: &str = "CDM_BIN";
+
+/// The `cdm` binary: `$CDM_BIN` if set, else the nearest `cdm` above this test binary.
 ///
 /// `CARGO_BIN_EXE_*` only names binaries of the *same* package, and this crate deliberately has no
 /// dependency on `cdm-cli` — the suite drives the binary as a black box, exactly as Java's SIT
 /// drives `spark-submit` rather than `CopyJobSession`. `cargo xtask sit` builds it first.
 fn cdm_binary() -> std::path::PathBuf {
-    let mut dir = std::env::current_exe().expect("the test binary has a path");
-    dir.pop(); // deps/
-    if dir.ends_with("deps") {
-        dir.pop();
+    if let Some(explicit) = std::env::var_os(CDM_BIN) {
+        let binary = std::path::PathBuf::from(explicit);
+        assert!(
+            binary.is_file(),
+            "{CDM_BIN} is set to {}, which is not a file; build it with \
+             `cargo build -p cdm-cli --bin cdm` or unset {CDM_BIN}",
+            binary.display()
+        );
+        return binary;
     }
-    let binary = dir.join(if cfg!(windows) { "cdm.exe" } else { "cdm" });
-    assert!(
-        binary.is_file(),
-        "the `cdm` binary is not at {}; run `cargo xtask sit`, which builds it first",
-        binary.display()
-    );
-    binary
+    let exe = std::env::current_exe().expect("the test binary has a path");
+    find_cdm_binary(&exe).unwrap_or_else(|| {
+        panic!(
+            "no `cdm` binary in any directory above {} up to the target directory; run \
+             `cargo xtask sit`, which builds it first, or `cargo build -p cdm-cli --bin cdm`, or \
+             set {CDM_BIN} to its path",
+            exe.display()
+        )
+    })
+}
+
+/// The nearest `cdm` binary in a directory above `test_exe`, stopping at the target directory.
+///
+/// The test binary's own location is a Cargo implementation detail and it has moved: up to Cargo
+/// 1.99 it was `target/<profile>/deps/`, one level below the `cdm` binary; since 1.100 it is
+/// `target/<profile>/build/<pkg>/<hash>/out/`, four levels below. Walking up covers both, and any
+/// future layout that keeps the test binary under the profile directory. The walk stops at the
+/// directory holding `CACHEDIR.TAG` — Cargo's marker for the target root — so a stray `cdm`
+/// higher up is never picked.
+fn find_cdm_binary(test_exe: &std::path::Path) -> Option<std::path::PathBuf> {
+    let name = format!("cdm{}", std::env::consts::EXE_SUFFIX);
+    for dir in test_exe.ancestors().skip(1) {
+        let candidate = dir.join(&name);
+        if candidate.is_file() {
+            return Some(candidate);
+        }
+        if dir.join("CACHEDIR.TAG").is_file() {
+            return None;
+        }
+    }
+    None
 }
 
 /// Runs every step of `case`, panicking with the first failure.
@@ -417,4 +450,47 @@ fn tst_003_four_thousand_rows_across_thirty_two_ranges_lose_nothing() {
 fn tst_003_a_null_in_a_target_key_column_is_substituted() {
     skip_without_container_runtime!();
     case("regression", "04_null_ts_in_pk");
+}
+
+/// Lays out a fake target directory: `CACHEDIR.TAG`, `debug/cdm`, and an empty test binary at
+/// `test_exe` (relative to the target root). Returns the target root's guard and both paths.
+fn fake_target(test_exe: &str) -> (tempfile::TempDir, std::path::PathBuf, std::path::PathBuf) {
+    let root = tempfile::tempdir().expect("a temporary directory");
+    let target = root.path().join("target");
+    std::fs::create_dir_all(target.join("debug")).expect("the profile directory");
+    std::fs::write(target.join("CACHEDIR.TAG"), "").expect("the target marker");
+    let cdm = target
+        .join("debug")
+        .join(format!("cdm{}", std::env::consts::EXE_SUFFIX));
+    std::fs::write(&cdm, "").expect("a fake cdm binary");
+    let exe = target.join(test_exe);
+    std::fs::create_dir_all(exe.parent().expect("a parent")).expect("the test binary's directory");
+    std::fs::write(&exe, "").expect("a fake test binary");
+    (root, cdm, exe)
+}
+
+#[test]
+fn the_cdm_binary_is_found_from_the_pre_1_100_deps_layout() {
+    let (_root, cdm, exe) = fake_target("debug/deps/sit_it-0123456789abcdef");
+    assert_eq!(find_cdm_binary(&exe), Some(cdm));
+}
+
+#[test]
+fn the_cdm_binary_is_found_from_the_cargo_1_100_build_out_layout() {
+    let (_root, cdm, exe) = fake_target("debug/build/cdm-testkit/85b0b1873289806f/out/sit_it");
+    assert_eq!(find_cdm_binary(&exe), Some(cdm));
+}
+
+#[test]
+fn the_search_for_the_cdm_binary_stops_at_the_target_directory() {
+    let (root, cdm, exe) = fake_target("debug/deps/sit_it-0123456789abcdef");
+    std::fs::remove_file(&cdm).expect("the fake cdm binary is removable");
+    // A `cdm` beside the target directory, as a checkout might have, must not be picked.
+    std::fs::write(
+        root.path()
+            .join(format!("cdm{}", std::env::consts::EXE_SUFFIX)),
+        "",
+    )
+    .expect("a stray cdm");
+    assert_eq!(find_cdm_binary(&exe), None);
 }

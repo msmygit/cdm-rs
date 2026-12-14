@@ -387,19 +387,14 @@ fn sit() -> anyhow::Result<()> {
     let cargo = std::env::var("CARGO").unwrap_or_else(|_| "cargo".to_owned());
     let root = repo_root()?;
 
-    let status = std::process::Command::new(&cargo)
-        .current_dir(&root)
-        .args(["build", "-p", "cdm-cli", "--bin", "cdm"])
-        .status()
-        .map_err(|e| anyhow::anyhow!("cannot build the `cdm` binary: {e}"))?;
-    anyhow::ensure!(
-        status.success(),
-        "the `cdm` binary did not build, so no SIT case could run: {status}"
-    );
+    // Named explicitly rather than left for the suite to find: where Cargo puts a test binary
+    // relative to the `cdm` binary is an implementation detail, and Cargo 1.100 moved it.
+    let binary = build_cdm_binary(&root)?;
 
     remove_sit_node();
     let status = std::process::Command::new(&cargo)
         .current_dir(&root)
+        .env("CDM_BIN", &binary)
         .args([
             "test",
             "-p",
@@ -1327,7 +1322,7 @@ fn build_cdm_binary(root: &Path) -> anyhow::Result<PathBuf> {
         .map_err(|e| anyhow::anyhow!("cannot build the `cdm` binary: {e}"))?;
     anyhow::ensure!(
         status.success(),
-        "the `cdm` binary did not build, so no differential run could happen: {status}"
+        "the `cdm` binary did not build, so nothing that drives it can run: {status}"
     );
 
     let target =
