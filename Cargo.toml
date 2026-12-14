@@ -155,8 +155,12 @@ regex = "1"
 # writer use. `deflate-flate2-zlib-rs` is the backend zip's own `deflate` feature picks: pure Rust,
 # so the decoder on that path needs no C toolchain and no system zlib.
 #
-# `NFR-005`: zip 8 declares `rust-version = "1.88"`, below the workspace MSRV (1.94).
-zip = { version = "8.6", default-features = false, features = ["deflate-flate2-zlib-rs"] }
+# Floor 9.9 for RUSTSEC-2026-0367..0369, -0429 and -0545..0548 (zip 8.6 and earlier). Most concern
+# `extract()` writing outside the target directory; `astra::bundle` reads members into memory and
+# never extracts, but the parser fixes apply to every reader.
+#
+# `NFR-005`: zip 9.9 declares `rust-version = "1.89"`, below the workspace MSRV (1.94).
+zip = { version = "9.9", default-features = false, features = ["deflate-flate2-zlib-rs"] }
 
 # --- embedded storage (TRK-036) ---------------------------------------------
 # The SQLite tracking backend. `bundled` compiles the SQLite amalgamation that ships inside the
@@ -169,7 +173,9 @@ zip = { version = "8.6", default-features = false, features = ["deflate-flate2-z
 # selection never sees the constraint and the first sign of trouble is a hard compile error in CI's
 # MSRV job. Newer rusqlite releases do declare one (0.41 says 1.89); with the MSRV at 1.94 neither
 # blocks a bump, but check both before the next raise.
-rusqlite = { version = "0.40", features = ["bundled"] }
+#
+# Floor 0.44 for RUSTSEC-2026-0459: it resolves libsqlite3-sys 0.41, past the affected 0.38.
+rusqlite = { version = "0.44", features = ["bundled"] }
 
 # --- utilities --------------------------------------------------------------
 governor = "0.7"

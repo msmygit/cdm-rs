@@ -159,12 +159,15 @@ impl SecureConnectBundle {
                 continue;
             }
             // Zip entries may be nested, e.g. when a bundle was re-zipped with its directory.
-            let name = entry
-                .name()
-                .rsplit('/')
-                .next()
-                .unwrap_or_default()
-                .to_owned();
+            // zip 9 reports a member name it cannot decode as an error instead of guessing.
+            let full_name = entry.name().map_err(|e| {
+                config_error(
+                    side,
+                    format!("{origin}: cannot read the name of bundle member {index} ({e})"),
+                    "connect.{side}.scb",
+                )
+            })?;
+            let name = full_name.rsplit('/').next().unwrap_or_default().to_owned();
             if IGNORED_MEMBERS
                 .iter()
                 .any(|m| m.eq_ignore_ascii_case(&name))
