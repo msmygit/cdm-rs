@@ -1564,21 +1564,13 @@ const SIT_CONTAINER: &str = "cdm-sit-node";
 /// Stops and removes the SIT node, if one is left over.
 ///
 /// The suite holds its node in a `static` so that nineteen cases share one container, and a
-/// `static` is never dropped — so the container outlives the test process, and the next run cannot
-/// bind the fixed CQL port. Java's harness has the same shape and the same answer: `environment.sh
-/// -m teardown`. This runs before and after, names exactly one container, and never fails the
+/// `static` is never dropped — so the container outlives the test process. Java's harness has the
+/// same shape and the same answer: `environment.sh -m teardown`. The suite already replaces a
+/// leftover node when it starts one; this runs before and after as well, so a finished
+/// `cargo xtask sit` leaves nothing running. It names exactly one container and never fails the
 /// command: a runtime that cannot remove a container that is not there has nothing to report.
 fn remove_sit_node() {
-    for runtime in ["docker", "podman"] {
-        let removed = std::process::Command::new(runtime)
-            .args(["rm", "--force", SIT_CONTAINER])
-            .stdout(std::process::Stdio::null())
-            .stderr(std::process::Stdio::null())
-            .status();
-        if matches!(removed, Ok(status) if status.success()) {
-            return;
-        }
-    }
+    cdm_testkit::remove_named_container(SIT_CONTAINER);
 }
 
 // Tests may panic freely: a failed assertion *is* the reporting mechanism, and the no-panic rule
