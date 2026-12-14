@@ -95,7 +95,7 @@ mod tests {
         assert_eq!(eta(None), "unknown");
         assert_eq!(eta(Some(Duration::ZERO)), "00:00:00");
         assert_eq!(eta(Some(Duration::from_secs(754))), "00:12:34");
-        assert_eq!(eta(Some(Duration::from_secs(180_000))), "2d 02:00:00");
+        assert_eq!(eta(Some(Duration::from_hours(50))), "2d 02:00:00");
     }
 
     #[test]

@@ -248,8 +248,8 @@ mod tests {
         for second in 0..600 {
             meter.mark_at(1_000, start + Duration::from_secs(second));
         }
-        let busy = meter.snapshot_at(start + Duration::from_secs(600));
-        let idle = meter.snapshot_at(start + Duration::from_secs(660));
+        let busy = meter.snapshot_at(start + Duration::from_mins(10));
+        let idle = meter.snapshot_at(start + Duration::from_mins(11));
 
         assert!(idle.per_second_1s < idle.per_second_10s, "{idle:?}");
         assert!(idle.per_second_10s < idle.per_second_60s, "{idle:?}");

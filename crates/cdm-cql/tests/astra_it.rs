@@ -59,7 +59,7 @@ use uuid::Uuid;
 /// DataStax documents a serverless resume as "a few minutes"; fifteen is generous enough that a
 /// failure here means something is actually wrong, and short enough to stay well inside the job
 /// timeout.
-const WAKE_BUDGET: Duration = Duration::from_secs(900);
+const WAKE_BUDGET: Duration = Duration::from_mins(15);
 
 /// How long to wait between attempts while the database resumes.
 ///
