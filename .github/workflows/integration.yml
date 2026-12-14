@@ -40,8 +40,14 @@ jobs:
         if: ${{ !matrix.nightly_only || github.event_name != 'pull_request' }}
       - uses: Swatinem/rust-cache@v2
         if: ${{ !matrix.nightly_only || github.event_name != 'pull_request' }}
+      # The SIT suite (`sit_it.rs`) drives the `cdm` binary as a black box. Build it first and
+      # name it, rather than trusting where Cargo puts test binaries: Cargo 1.100 moved them.
+      - name: Build the cdm binary
+        if: ${{ !matrix.nightly_only || github.event_name != 'pull_request' }}
+        run: cargo build -p cdm-cli --bin cdm
       - name: Run integration suite
         if: ${{ !matrix.nightly_only || github.event_name != 'pull_request' }}
         env:
           CDM_IT_ENGINES: ${{ matrix.engine }}
+          CDM_BIN: ${{ github.workspace }}/target/debug/cdm
         run: cargo test --workspace --all-features -- --ignored --test-threads=1
