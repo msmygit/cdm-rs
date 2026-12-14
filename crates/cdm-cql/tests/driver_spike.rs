@@ -194,7 +194,8 @@ async fn start(engine: Engine) -> Option<Fixture> {
     // reports one the host can actually reach. A fixed port is safe here because the suite runs
     // single-threaded and each container is dropped before the next starts.
     let image = GenericImage::new(name, tag)
-        .with_wait_for(WaitFor::message_on_stdout(engine.ready_message()))
+        // Either stream: Cassandra logs its line to stdout, ScyllaDB to stderr.
+        .with_wait_for(WaitFor::message_on_either_std(engine.ready_message()))
         .with_startup_timeout(Duration::from_secs(300))
         .with_mapped_port(CQL_PORT, CQL_PORT.tcp());
 
@@ -215,10 +216,16 @@ async fn start(engine: Engine) -> Option<Fixture> {
 
     let container = match image.start().await {
         Ok(c) => c,
-        Err(e) => {
-            eprintln!("skipping: cannot start {name}:{tag} ({e}). Is a container runtime running?");
-            return None;
-        }
+        // `TST-102` skips when there is no container runtime, and only then. A node that fails to
+        // start on a working runtime is a failure: treating it as a skip is how every ScyllaDB
+        // case here passed for months without a node ever coming up.
+        Err(e) => match cdm_testkit::ContainerRuntime::detect() {
+            Err(reason) => {
+                eprintln!("skipping: cannot start {name}:{tag}: {reason}");
+                return None;
+            }
+            Ok(_) => panic!("cannot start {name}:{tag} on a working container runtime: {e}"),
+        },
     };
 
     let port = container.get_host_port_ipv4(CQL_PORT.tcp()).await.ok()?;
