@@ -203,8 +203,13 @@ fn replicas_for(
         // correct, which is what `TOK-008` is about; only the replica names are unavailable.
         return Vec::new();
     };
-    state
-        .get_token_endpoints(keyspace, table, Token::new(value))
+    // `Err` means the driver holds no metadata for `keyspace`, so it cannot know the replica set.
+    // `get_token_endpoints` (deprecated in scylla 1.10) reported that as an empty set, and so do
+    // we: like the RandomPartitioner case above, the boundary stands and only the names are lost.
+    let Ok(endpoints) = state.try_get_token_endpoints(keyspace, table, Token::new(value)) else {
+        return Vec::new();
+    };
+    endpoints
         .into_iter()
         .map(|(node, _shard)| node.address.to_string())
         .collect::<BTreeSet<String>>()

@@ -576,7 +576,7 @@ mod tests {
         let verifier = if require_client_auth {
             rustls::server::WebPkiClientVerifier::builder_with_provider(
                 Arc::new(roots),
-                Arc::new(rustls::crypto::ring::default_provider()),
+                Arc::new(crate::tls::ciphers::ring_provider()),
             )
             .build()
             .map_err(|e| e.to_string())?
@@ -584,7 +584,7 @@ mod tests {
             rustls::server::WebPkiClientVerifier::no_client_auth()
         };
         let server_config = rustls::ServerConfig::builder_with_provider(Arc::new(
-            rustls::crypto::ring::default_provider(),
+            crate::tls::ciphers::ring_provider(),
         ))
         .with_safe_default_protocol_versions()
         .map_err(|e| e.to_string())?

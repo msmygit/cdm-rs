@@ -178,7 +178,7 @@ mod tests {
         ChainVerifier::new(
             Side::Origin,
             roots,
-            Arc::new(rustls::crypto::ring::default_provider()),
+            Arc::new(crate::tls::ciphers::ring_provider()),
             expected.map(str::to_owned),
         )
         .unwrap()
@@ -259,7 +259,7 @@ mod tests {
         let err = ChainVerifier::new(
             Side::Origin,
             roots,
-            Arc::new(rustls::crypto::ring::default_provider()),
+            Arc::new(crate::tls::ciphers::ring_provider()),
             Some("not a host name".to_owned()),
         )
         .unwrap_err();

@@ -291,7 +291,7 @@ mod tests {
         use tokio::io::{AsyncReadExt, AsyncWriteExt};
 
         let server_config = rustls::ServerConfig::builder_with_provider(Arc::new(
-            rustls::crypto::ring::default_provider(),
+            crate::tls::ciphers::ring_provider(),
         ))
         .with_safe_default_protocol_versions()
         .unwrap()

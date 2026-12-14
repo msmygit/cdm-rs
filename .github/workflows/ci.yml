@@ -52,7 +52,7 @@ jobs:
           # NFR-005: the MSRV declared in Cargo.toml is tested, not assumed. Keep this in
           # step with `rust-version` in the workspace manifest.
           - os: ubuntu-latest
-            rust: "1.88"
+            rust: "1.94"
     steps:
       - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@master
