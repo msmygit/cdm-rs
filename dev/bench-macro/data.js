@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797191325156,
+  "lastUpdate": 1797763312187,
   "repoUrl": "https://github.com/msmygit/cdm-rs",
   "entries": {
     "Benchmark": [
@@ -502,6 +502,34 @@ window.BENCHMARK_DATA = {
           {
             "name": "nfr_004_macro_migrate",
             "value": 126846,
+            "range": "± 0",
+            "unit": "ns/iter"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "name": "Madhavan",
+            "username": "msmygit",
+            "email": "msmygit@users.noreply.github.com"
+          },
+          "committer": {
+            "name": "GitHub",
+            "username": "web-flow",
+            "email": "noreply@github.com"
+          },
+          "id": "d576374223b8aa13873d005171104a954e7eeabd",
+          "message": "Merge pull request #139 from msmygit/fix/sit-node-cleanup-on-failure\n\nfix(testkit): fail SIT setup cleanly and never leak cdm-sit-node",
+          "timestamp": "2026-12-14T15:12:27Z",
+          "url": "https://github.com/msmygit/cdm-rs/commit/d576374223b8aa13873d005171104a954e7eeabd"
+        },
+        "date": 1797763311463,
+        "tool": "cargo",
+        "benches": [
+          {
+            "name": "nfr_004_macro_migrate",
+            "value": 101694,
             "range": "± 0",
             "unit": "ns/iter"
           }
