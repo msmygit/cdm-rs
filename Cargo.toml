@@ -179,7 +179,7 @@ rusqlite = { version = "0.44", features = ["bundled"] }
 
 # --- utilities --------------------------------------------------------------
 governor = "0.7"
-parking_lot = "0.12"
+parking_lot = "0.13"
 rand = "0.10"
 strsim = "0.11"
 humantime-serde = "1"
