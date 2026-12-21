@@ -189,7 +189,7 @@ num_cpus = "1"
 proptest = "1"
 insta = { version = "1", features = ["yaml", "json"] }
 rstest = "0.26"
-testcontainers = "0.28"
+testcontainers = "0.29"
 testcontainers-modules = "0.15"
 criterion = { version = "0.8", features = ["html_reports"] }
 pretty_assertions = "1"
