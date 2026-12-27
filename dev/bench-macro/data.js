@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797763312187,
+  "lastUpdate": 1798371753826,
   "repoUrl": "https://github.com/msmygit/cdm-rs",
   "entries": {
     "Benchmark": [
@@ -530,6 +530,34 @@ window.BENCHMARK_DATA = {
           {
             "name": "nfr_004_macro_migrate",
             "value": 101694,
+            "range": "± 0",
+            "unit": "ns/iter"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "name": "Madhavan",
+            "username": "msmygit",
+            "email": "msmygit@users.noreply.github.com"
+          },
+          "committer": {
+            "name": "GitHub",
+            "username": "web-flow",
+            "email": "noreply@github.com"
+          },
+          "id": "e9b783d4290b5873622a829bb946b3444566d449",
+          "message": "Merge pull request #144 from msmygit/dependabot/cargo/testcontainers-0.29.2\n\nchore(deps): bump testcontainers from 0.28.0 to 0.29.2",
+          "timestamp": "2026-12-21T22:41:51Z",
+          "url": "https://github.com/msmygit/cdm-rs/commit/e9b783d4290b5873622a829bb946b3444566d449"
+        },
+        "date": 1798371752926,
+        "tool": "cargo",
+        "benches": [
+          {
+            "name": "nfr_004_macro_migrate",
+            "value": 130523,
             "range": "± 0",
             "unit": "ns/iter"
           }
